@@ -79,18 +79,26 @@ export const formatDatum = (value: unknown, uhrzeit = false): string => {
   return parsed.format(mitZeit ? "DD.MM.YYYY HH:mm" : "DD.MM.YYYY");
 };
 
-const WERTE_SPALTEN: { feld: string; titel: string; format: Format }[] = [
-  { feld: "Sph", titel: "Sph", format: "dioptrie" },
-  { feld: "Cyl", titel: "Cyl", format: "dioptrie" },
-  { feld: "A", titel: "A", format: "achse" },
-  { feld: "Add", titel: "Add", format: "dioptrie" },
-  { feld: "Pr", titel: "Prisma", format: "zwei" },
-  { feld: "B", titel: "Basis", format: "frei" },
-  { feld: "PD", titel: "PD", format: "frei" },
-  { feld: "y_h", titel: "Höhe", format: "frei" },
-  { feld: "HSA", titel: "HSA", format: "frei" },
-  { feld: "Vis", titel: "Vis", format: "visus" },
-  { feld: "iod", titel: "IOD", format: "frei" },
+// Spalten der Wertetabelle mit Breite in % (feste Breiten, damit Visus sc/cc
+// genug Platz haben; die Spalte R/L davor hat 5 %)
+const WERTE_SPALTEN: {
+  feld: string;
+  titel: string;
+  format: Format;
+  breite: number;
+}[] = [
+  { feld: "Sph", titel: "Sph", format: "dioptrie", breite: 9 },
+  { feld: "Cyl", titel: "Cyl", format: "dioptrie", breite: 9 },
+  { feld: "A", titel: "A", format: "achse", breite: 7 },
+  { feld: "Add", titel: "Add", format: "dioptrie", breite: 9 },
+  { feld: "Pr", titel: "Prisma", format: "zwei", breite: 8 },
+  { feld: "B", titel: "Basis", format: "frei", breite: 8 },
+  { feld: "PD", titel: "PD", format: "frei", breite: 8 },
+  { feld: "y_h", titel: "Höhe", format: "frei", breite: 8 },
+  // Visus ohne (sc, Spalte VisSC) und mit Korrektion (cc, Spalte Vis)
+  { feld: "VisSC", titel: "VSC", format: "visus", breite: 10 },
+  { feld: "Vis", titel: "VCC", format: "visus", breite: 10 },
+  { feld: "iod", titel: "IOD", format: "frei", breite: 8 },
 ];
 
 // Positionsnamen wie auf dem Papierformular
@@ -166,7 +174,10 @@ export const werteTabelle = (rechts: MergeSource, links: MergeSource) => {
     `<tr><th>${seite}</th>${WERTE_SPALTEN.map(
       (s) => `<td>${escapeHtml(formatWert(glas?.[s.feld], s.format))}</td>`,
     ).join("")}</tr>`;
-  return `<table class="werte"><thead><tr><th></th>${kopf}</tr></thead><tbody>${reihe("R", rechts)}${reihe("L", links)}</tbody></table>`;
+  const spalten = `<colgroup><col style="width:5%" />${WERTE_SPALTEN.map(
+    (s) => `<col style="width:${s.breite}%" />`,
+  ).join("")}</colgroup>`;
+  return `<table class="werte" style="table-layout:fixed">${spalten}<thead><tr><th></th>${kopf}</tr></thead><tbody>${reihe("R", rechts)}${reihe("L", links)}</tbody></table>`;
 };
 
 export const preisTabelle = (

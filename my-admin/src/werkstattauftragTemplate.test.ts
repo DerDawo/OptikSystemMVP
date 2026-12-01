@@ -71,6 +71,26 @@ describe("werkstattauftragTemplate", () => {
     expect(summen.offen).toBe(553.9);
   });
 
+  it("Wertetabelle: VSC und VCC statt HSA, Breiten ergeben 100 %", () => {
+    const html = buildWerkstattauftragPrintHtml({
+      entities: {
+        ...entities,
+        glasRechts: { ...entities.glasRechts, VisSC: 0.5, HSA: 12 },
+      },
+    });
+    const kopf = html.slice(html.indexOf('<table class="werte"'));
+    expect(kopf).toContain("<th>VSC</th><th>VCC</th><th>IOD</th>");
+    expect(kopf).not.toContain(">HSA<");
+    expect(kopf).toContain("<td>0,5</td><td>1,0</td>");
+    const breiten = [
+      ...kopf
+        .slice(0, kopf.indexOf("</colgroup>"))
+        .matchAll(/width:(\d+)%/g),
+    ].map((m) => Number(m[1]));
+    expect(breiten).toHaveLength(12);
+    expect(breiten.reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
   it("schreibt bei Krankenkasse den Namen der Kasse, sonst die Art", () => {
     const mitKasse = buildWerkstattauftragPrintHtml({
       entities: {
