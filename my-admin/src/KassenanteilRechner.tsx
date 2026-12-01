@@ -18,9 +18,11 @@ import CalculateIcon from "@mui/icons-material/Calculate";
 import {
   GespeichertePosition,
   MWST,
+  SELBSTANTEIL_REZEPT,
   ZUSAETZE,
   berechneKassenanteil,
   bruttoSumme,
+  kkAnteilNachSelbstanteil,
 } from "./kassenanteil";
 
 type Glas = Record<string, unknown> | undefined;
@@ -66,6 +68,8 @@ export const KassenanteilRechner = ({
     () => new Set(augenaerztlicheVerordnung ? [] : ["glasbestimmung"]),
   );
   const [speichert, setSpeichert] = useState(false);
+  // Selbstanteil laut Rezept (10 €) vom KK-Anteil abziehen
+  const [selbstanteil, setSelbstanteil] = useState(false);
 
   const ergebnis = useMemo(() => berechneKassenanteil(augen), [augen]);
   const anzahlAugen = augen.filter((a) => hatWerte(a.glas)).length;
@@ -116,12 +120,13 @@ export const KassenanteilRechner = ({
     ) / 100;
   // je Position gerundet, wie die Kasse abrechnet (2 × 19,31 = 38,62)
   const brutto = bruttoSumme(zeilen.filter((z) => z.an).map((z) => z.position));
+  const kkAnteil = kkAnteilNachSelbstanteil(brutto, selbstanteil);
 
   const uebernehmen = async () => {
     setSpeichert(true);
     try {
       await speichere(
-        brutto,
+        kkAnteil,
         zeilen.filter((z) => z.an).map((z) => z.position),
       );
       setAnker(null);
@@ -227,9 +232,41 @@ export const KassenanteilRechner = ({
             <Typography variant="body2" align="right">
               {euro.format(brutto - netto)}
             </Typography>
+            {selbstanteil && (
+              <>
+                <Typography variant="body2">Summe inkl. MwSt.</Typography>
+                <Typography variant="body2" align="right">
+                  {euro.format(brutto)}
+                </Typography>
+              </>
+            )}
+            <FormControlLabel
+              sx={{ mr: 1 }}
+              control={
+                <Checkbox
+                  size="small"
+                  checked={selbstanteil}
+                  onChange={() => setSelbstanteil((an) => !an)}
+                  sx={{ py: 0.25 }}
+                />
+              }
+              label={
+                <Typography variant="body2">
+                  − Selbstanteil Rezept abziehen
+                </Typography>
+              }
+            />
+            <Typography
+              variant="body2"
+              align="right"
+              sx={{ alignSelf: "center" }}
+              color={selbstanteil ? "text.primary" : "text.disabled"}
+            >
+              −{euro.format(SELBSTANTEIL_REZEPT)}
+            </Typography>
             <Typography sx={{ fontWeight: 600 }}>KK-Anteil</Typography>
             <Typography sx={{ fontWeight: 600 }} align="right">
-              {euro.format(brutto)}
+              {euro.format(kkAnteil)}
             </Typography>
           </Box>
           <Box
