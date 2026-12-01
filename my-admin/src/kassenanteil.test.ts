@@ -3,9 +3,20 @@ import {
   abrechnungsZeilen,
   bruttoZeilenEinzeln,
   berechneKassenanteil,
+  kkAnteilNachSelbstanteil,
   mitMwst,
   pluszylinder,
 } from "./kassenanteil";
+
+describe("kkAnteilNachSelbstanteil", () => {
+  it("zieht 10 € Selbstanteil ab, wenn angehakt", () => {
+    expect(kkAnteilNachSelbstanteil(257.99, true)).toBe(247.99);
+    expect(kkAnteilNachSelbstanteil(257.99, false)).toBe(257.99);
+  });
+  it("wird nie negativ", () => {
+    expect(kkAnteilNachSelbstanteil(6.5, true)).toBe(0);
+  });
+});
 
 const nummern = (augen: Parameters<typeof berechneKassenanteil>[0]) =>
   berechneKassenanteil(augen).positionen.map((p) => `${p.seite} ${p.nummer}`);

@@ -18,6 +18,19 @@
 
 export const MWST = 0.19;
 
+// Selbstanteil des Versicherten laut Rezept (wird im KK-Rechner bei Bedarf
+// vom KK-Anteil abgezogen)
+export const SELBSTANTEIL_REZEPT = 10;
+
+/** KK-Anteil nach Abzug des Selbstanteils, nie unter 0. */
+export const kkAnteilNachSelbstanteil = (
+  brutto: number,
+  abziehen: boolean,
+): number =>
+  abziehen
+    ? Math.max(0, Math.round((brutto - SELBSTANTEIL_REZEPT) * 100) / 100)
+    : brutto;
+
 type Glaswerte = Record<string, unknown> | undefined;
 
 export type KassenPosition = {
