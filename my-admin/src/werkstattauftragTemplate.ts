@@ -285,7 +285,11 @@ export const buildWerkstattauftragBodyHtml = ({
 
   const kundeninfo: [string, string][] = [
     ["Geburtsdatum", formatDatum(kunde.Geburtsdatum)],
-    ["Krankenkasse", text(kunde.KrankenversicherungsTyp)],
+    // Name der Kasse (z. B. "AOK Plus"); ohne Namen wie bisher die Art
+    [
+      "Krankenkasse",
+      text(kunde.Krankenkasse) || text(kunde.KrankenversicherungsTyp),
+    ],
     ["Bearbeiter", text(mitarbeiterAnzeige(brille.Berater))],
     ["Refraktion", text(mitarbeiterAnzeige(brille.Refraktion))],
     ["Werkstatt", text(brille.Werkstatt)],

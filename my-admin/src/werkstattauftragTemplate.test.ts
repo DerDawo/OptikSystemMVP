@@ -71,6 +71,22 @@ describe("werkstattauftragTemplate", () => {
     expect(summen.offen).toBe(553.9);
   });
 
+  it("schreibt bei Krankenkasse den Namen der Kasse, sonst die Art", () => {
+    const mitKasse = buildWerkstattauftragPrintHtml({
+      entities: {
+        ...entities,
+        kunde: {
+          ...entities.kunde,
+          KrankenversicherungsTyp: "Gesetzlich Krankenversichert",
+          Krankenkasse: "AOK Plus",
+        },
+      },
+    });
+    expect(mitKasse).toContain("AOK Plus");
+    expect(mitKasse).not.toContain("Gesetzlich Krankenversichert");
+    expect(buildWerkstattauftragPrintHtml({ entities })).toContain("Privat");
+  });
+
   it("füllt das Formular mit den Auftragsdaten", () => {
     const html = buildWerkstattauftragPrintHtml({ entities });
     expect(html).toContain("Werkstattauftrag");
