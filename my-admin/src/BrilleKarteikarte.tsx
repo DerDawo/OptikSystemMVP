@@ -61,9 +61,11 @@ import {
   weitereLeistungenPositionen,
 } from "./leistungenAusNotizen";
 import {
+  RABATT_VORSCHLAEGE,
+  rabattAnzeige,
   rabattDatenBrille,
   rabattEingabeBrille,
-  rabattOptionen,
+  rabattOhneFestenSatz,
 } from "./rabatte";
 import { ZAHLUNGSSTATUS } from "./zahlungsstatus";
 import { SONSTIGES_PRAEFIX, sonstigesText } from "./zusatzleistungSonstiges";
@@ -1640,14 +1642,27 @@ export const BrilleKarteikarte = () => {
               Bemerkung zum Glas
             </Beschriftung>
             <Feld z={9} s={RECHTS} h={2} mehrzeilig>
+              {/* Eingabe über die volle Höhe beider Zeilen: ein Klick irgendwo
+                  ins Feld startet die freie Eingabe (nicht nur in der ersten
+                  Zeile); der Knopf ▾ bleibt oben rechts */}
               <Box
                 sx={{
                   display: "flex",
-                  alignItems: "flex-start",
+                  alignItems: "stretch",
+                  alignSelf: "stretch",
                   width: "100%",
+                  "& > button": { alignSelf: "flex-start" },
                 }}
               >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box
+                  sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: "flex",
+                    alignSelf: "stretch",
+                    cursor: "text",
+                  }}
+                >
                   {textFeld(
                     "glastyp.Sonstiges",
                     "Bemerkung zum Glas",
@@ -1859,20 +1874,27 @@ export const BrilleKarteikarte = () => {
               Rabatt
             </Beschriftung>
             <Zellen z={zRabatt} s={BREIT} spalten="1fr 110px">
+              {/* frei beschreibbar (z. B. "Mitarbeiterrabatt"), die
+                  Standardrabatte als Vorschläge */}
               <Wert links>
-                <Auswahl
-                  schlicht
-                  name="Rabatt"
-                  wert={brille.RabattBezeichnung}
-                  optionen={rabattOptionen(brille.RabattBezeichnung)}
-                  speichere={async (neu) => {
-                    await auftrag("RabattBezeichnung", (wert) =>
-                      rabattDatenBrille(wert == null ? null : String(wert)),
-                    )(neu);
-                    // Sonderrabatt: gleich den Betrag eintragen lassen
-                    if (neu === "Sonderrabatt") fokussiereRabattfeld();
-                  }}
-                />
+                {textFeld(
+                  "RabattBezeichnung",
+                  "Rabatt",
+                  async (neu) => {
+                    const t = neu == null ? "" : String(neu).trim();
+                    await auftrag("RabattBezeichnung", () =>
+                      rabattDatenBrille(t || null),
+                    )(t || null);
+                    // Sonderrabatt oder eigener Name: gleich den Betrag
+                    // eintragen lassen
+                    if (rabattOhneFestenSatz(t)) fokussiereRabattfeld();
+                  },
+                  brille.RabattBezeichnung,
+                  {
+                    vorschlaege: RABATT_VORSCHLAEGE,
+                    anzeige: rabattAnzeige(brille.RabattBezeichnung),
+                  },
+                )}
               </Wert>
               {/* Prozent ("5") auf Gläser + Fassung oder Euro ("50 €",
                   fester Betrag von der Summe) */}
