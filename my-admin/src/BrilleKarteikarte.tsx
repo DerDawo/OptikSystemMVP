@@ -61,9 +61,11 @@ import {
   weitereLeistungenPositionen,
 } from "./leistungenAusNotizen";
 import {
+  RABATT_VORSCHLAEGE,
+  rabattAnzeige,
   rabattDatenBrille,
   rabattEingabeBrille,
-  rabattOptionen,
+  rabattOhneFestenSatz,
 } from "./rabatte";
 import { ZAHLUNGSSTATUS } from "./zahlungsstatus";
 import { SONSTIGES_PRAEFIX, sonstigesText } from "./zusatzleistungSonstiges";
@@ -1872,20 +1874,27 @@ export const BrilleKarteikarte = () => {
               Rabatt
             </Beschriftung>
             <Zellen z={zRabatt} s={BREIT} spalten="1fr 110px">
+              {/* frei beschreibbar (z. B. "Mitarbeiterrabatt"), die
+                  Standardrabatte als Vorschläge */}
               <Wert links>
-                <Auswahl
-                  schlicht
-                  name="Rabatt"
-                  wert={brille.RabattBezeichnung}
-                  optionen={rabattOptionen(brille.RabattBezeichnung)}
-                  speichere={async (neu) => {
-                    await auftrag("RabattBezeichnung", (wert) =>
-                      rabattDatenBrille(wert == null ? null : String(wert)),
-                    )(neu);
-                    // Sonderrabatt: gleich den Betrag eintragen lassen
-                    if (neu === "Sonderrabatt") fokussiereRabattfeld();
-                  }}
-                />
+                {textFeld(
+                  "RabattBezeichnung",
+                  "Rabatt",
+                  async (neu) => {
+                    const t = neu == null ? "" : String(neu).trim();
+                    await auftrag("RabattBezeichnung", () =>
+                      rabattDatenBrille(t || null),
+                    )(t || null);
+                    // Sonderrabatt oder eigener Name: gleich den Betrag
+                    // eintragen lassen
+                    if (rabattOhneFestenSatz(t)) fokussiereRabattfeld();
+                  },
+                  brille.RabattBezeichnung,
+                  {
+                    vorschlaege: RABATT_VORSCHLAEGE,
+                    anzeige: rabattAnzeige(brille.RabattBezeichnung),
+                  },
+                )}
               </Wert>
               {/* Prozent ("5") auf Gläser + Fassung oder Euro ("50 €",
                   fester Betrag von der Summe) */}

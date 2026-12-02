@@ -5,7 +5,26 @@ import {
   rabattDatenBrille,
   rabattEingabeBrille,
   rabattOptionen,
+  rabattAnzeige,
+  rabattOhneFestenSatz,
 } from "./rabatte";
+
+describe("freie Rabattbezeichnung", () => {
+  it("zeigt Standardrabatte ausführlich, eigene Namen wie eingegeben", () => {
+    expect(rabattAnzeige("Sonderrabatt")).toBe("Sonderrabatt (individuell)");
+    expect(rabattAnzeige(" Mitarbeiterrabatt ")).toBe("Mitarbeiterrabatt");
+    expect(rabattAnzeige(null)).toBe("");
+  });
+  it("eigener Name behält Betrag/Prozent (wie Sonderrabatt)", () => {
+    expect(rabattDatenBrille("Mitarbeiterrabatt")).toEqual({
+      RabattBezeichnung: "Mitarbeiterrabatt",
+    });
+    expect(rabattOhneFestenSatz("Mitarbeiterrabatt")).toBe(true);
+    expect(rabattOhneFestenSatz("Sonderrabatt")).toBe(true);
+    expect(rabattOhneFestenSatz("Zweitbrille")).toBe(false);
+    expect(rabattOhneFestenSatz("")).toBe(false);
+  });
+});
 
 describe("rabattDaten", () => {
   it("setzt den festen Prozentsatz", () => {
