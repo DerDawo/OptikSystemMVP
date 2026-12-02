@@ -98,7 +98,7 @@ const WERTE_SPALTEN: {
   // Visus ohne (sc, Spalte VisSC) und mit Korrektion (cc, Spalte Vis)
   { feld: "VisSC", titel: "VSC", format: "visus", breite: 10 },
   { feld: "Vis", titel: "VCC", format: "visus", breite: 10 },
-  { feld: "iod", titel: "IOD", format: "frei", breite: 8 },
+  { feld: "iod", titel: "IOD", format: "frei", breite: 9 },
 ];
 
 // Positionsnamen wie auf dem Papierformular
