@@ -10,6 +10,7 @@ import {
   gmailUrl,
   normalizePhoneNumberForSms,
   openExternalMessage,
+  whatsappAppUrl,
   whatsappWebUrl,
 } from "./messaging";
 
@@ -94,6 +95,18 @@ describe("whatsappWebUrl", () => {
   it("lässt andere Links in Ruhe", () => {
     expect(whatsappWebUrl("mailto:a@b.de?body=x")).toBeNull();
     expect(whatsappWebUrl("https://example.org")).toBeNull();
+  });
+});
+
+describe("whatsappAppUrl", () => {
+  it("macht aus wa.me einen Link für die WhatsApp-App", () => {
+    expect(whatsappAppUrl("https://wa.me/491701234567?text=Hallo%20du")).toBe(
+      "whatsapp://send?phone=491701234567&text=Hallo%20du",
+    );
+    expect(whatsappAppUrl("https://wa.me/491701234567")).toBe(
+      "whatsapp://send?phone=491701234567",
+    );
+    expect(whatsappAppUrl("mailto:a@b.de")).toBeNull();
   });
 });
 

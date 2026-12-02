@@ -220,6 +220,64 @@ export const whatsappWebUrl = (url: string): string | null => {
   return `https://web.whatsapp.com/send?phone=${treffer[1]}${text ? `&text=${text}` : ""}`;
 };
 
+// WhatsApp am PC über die installierte WhatsApp-App (whatsapp://): die App
+// hat nur ein Fenster und wechselt dort in den Chat. WhatsApp Web lässt sich
+// dagegen nicht wiederverwenden (es trennt sich vom öffnenden Fenster), so
+// dass jeder Klick ein weiteres Fenster öffnete.
+export const whatsappAppUrl = (url: string): string | null => {
+  const treffer = /^https:\/\/wa\.me\/(\d+)(?:\?text=(.*))?$/.exec(url);
+  if (!treffer) return null;
+  const text = treffer[2] ?? "";
+  return `whatsapp://send?phone=${treffer[1]}${text ? `&text=${text}` : ""}`;
+};
+
+// Merkt sich je Rechner, dass die WhatsApp-App schon einmal aufging
+const WHATSAPP_APP_KEY = "unicorn-whatsapp-app";
+const whatsappAppBekannt = () => {
+  try {
+    return localStorage.getItem(WHATSAPP_APP_KEY) === "ja";
+  } catch {
+    return false;
+  }
+};
+const merkeWhatsappApp = () => {
+  try {
+    localStorage.setItem(WHATSAPP_APP_KEY, "ja");
+  } catch {
+    // ohne Speicher: beim nächsten Mal wieder mit Ersatzweg
+  }
+};
+
+/*
+ * Startet die WhatsApp-App. Geht sie auf, verliert UNICORN den Fokus. Ist
+ * die App auf diesem Rechner noch nie aufgegangen und passiert das nicht
+ * binnen 2,5 s (keine App installiert), wird `ersatz` (WhatsApp Web)
+ * geöffnet.
+ */
+const starteWhatsappApp = (appUrl: string, ersatz: () => void) => {
+  const bekannt = whatsappAppBekannt();
+  let geoeffnet = false;
+  const beiFokusVerlust = () => {
+    geoeffnet = true;
+    merkeWhatsappApp();
+    window.removeEventListener("blur", beiFokusVerlust);
+  };
+  window.addEventListener("blur", beiFokusVerlust);
+  // Lauscher nach einer Weile wieder entfernen (Rückfrage des Browsers
+  // "WhatsApp öffnen?" kann etwas dauern)
+  window.setTimeout(
+    () => window.removeEventListener("blur", beiFokusVerlust),
+    60_000,
+  );
+  const link = document.createElement("a");
+  link.href = appUrl;
+  link.click();
+  if (!bekannt)
+    window.setTimeout(() => {
+      if (!geoeffnet && document.hasFocus()) ersatz();
+    }, 2500);
+};
+
 // E-Mail am PC über Gmail im Browser statt des Mail-Programms (Outlook,
 // Apple Mail): Empfänger, Betreff und Text wie im mailto-Link. Liefert null
 // für andere Links.
@@ -247,8 +305,8 @@ export const istHandy = () =>
  * Öffnet die passende App. Bei WhatsApp kommt der Text zusätzlich in die
  * Zwischenablage: die installierte WhatsApp-Web-App öffnet zwar den Chat,
  * verwirft aber oft den mitgeschickten Text - dann reicht Strg+V. Am PC
- * nutzen WhatsApp und Gmail (E-Mails) immer denselben Browser-Tab, statt
- * jedes Mal einen neuen zu öffnen. Rückgabe: true, wenn es ein
+ * öffnet WhatsApp in der WhatsApp-App (ein Fenster, siehe whatsappAppUrl),
+ * Gmail (E-Mails) immer im selben Browser-Tab. Rückgabe: true, wenn es ein
  * WhatsApp-Link war. `vorab`: schon beim Klick geöffnetes, leeres Fenster;
  * nach längerem Warten (PDF erstellen) blockiert der Browser sonst das
  * Öffnen.
@@ -270,9 +328,12 @@ export const openExternalMessage = (
     if (istHandy()) {
       window.open(url, "_blank", "noopener,noreferrer");
     } else {
-      const fenster =
-        inVorab(webUrl) ?? window.open(webUrl, "unicorn-whatsapp");
-      if (fenster) fenster.opener = null;
+      // vorab geöffnetes leeres Fenster wird für die App nicht gebraucht
+      if (vorab && !vorab.closed) vorab.close();
+      starteWhatsappApp(whatsappAppUrl(url) ?? webUrl, () => {
+        const fenster = window.open(webUrl, "unicorn-whatsapp");
+        if (fenster) fenster.opener = null;
+      });
     }
     return true;
   }
