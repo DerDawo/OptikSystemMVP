@@ -4,7 +4,7 @@
 // keine eigene react-admin `Resource`, sondern eine mit `ListBase` gefilterte
 // Sicht auf die bestehende `brille`-Tabelle (gleiches Muster wie
 // LastCustomersSearched.tsx).
-import { Box } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import {
   DataTable,
   DateField,
@@ -68,6 +68,58 @@ export const RechnungenList = () => (
         <DataTable.Col source="Zahlungsstatus" />
       </DataTable>
       <Pagination />
+    </ListBase>
+
+    {/* Storno-/Retourenrechnungen (StornoDialog.tsx); Klick öffnet den
+        Auftrag, dort lassen sie sich erneut drucken */}
+    <Typography variant="h6" sx={{ mt: 2 }}>
+      Stornorechnungen
+    </Typography>
+    <ListBase
+      resource="stornorechnung"
+      disableSyncWithLocation
+      storeKey={false}
+      sort={{ field: "id", order: "DESC" }}
+      perPage={10}
+    >
+      <DataTable
+        bulkActionButtons={false}
+        rowClick={(_id, _res, rec) => `/brille/${rec.brille_id}/show`}
+        empty={
+          <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>
+            Noch keine Stornorechnung erstellt.
+          </Typography>
+        }
+      >
+        <DataTable.Col source="Rechnungsnummer" label="Storno-Nr." />
+        <DataTable.Col source="Originalnummer" label="zu Rechnung" />
+        <DataTable.Col source="brille_id" label="Auftrag Nr." />
+        <DataTable.Col label="Kunde">
+          <ReferenceField source="brille_id" reference="brille" link={false}>
+            <ReferenceField source="kunde_id" reference="kunde" link={false}>
+              <FunctionField
+                render={(record) =>
+                  record
+                    ? `${record.Vorname ?? ""} ${record.Nachname ?? ""}`.trim()
+                    : ""
+                }
+              />
+            </ReferenceField>
+          </ReferenceField>
+        </DataTable.Col>
+        <DataTable.Col source="Rechnungsdatum" label="Datum">
+          <DateField source="Rechnungsdatum" />
+        </DataTable.Col>
+        <DataTable.Col
+          label="Art"
+          render={(rec) => (rec.Vollstorno ? "Storno" : "Teilstorno")}
+        />
+        <DataTable.Col sx={{ textAlign: "end" }} source="Brutto" label="Betrag">
+          <CurrencyField source="Brutto" />
+        </DataTable.Col>
+        <DataTable.Col source="Grund" />
+      </DataTable>
+      <Pagination rowsPerPageOptions={[10, 25]} />
     </ListBase>
   </Box>
 );
