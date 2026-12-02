@@ -1640,14 +1640,27 @@ export const BrilleKarteikarte = () => {
               Bemerkung zum Glas
             </Beschriftung>
             <Feld z={9} s={RECHTS} h={2} mehrzeilig>
+              {/* Eingabe über die volle Höhe beider Zeilen: ein Klick irgendwo
+                  ins Feld startet die freie Eingabe (nicht nur in der ersten
+                  Zeile); der Knopf ▾ bleibt oben rechts */}
               <Box
                 sx={{
                   display: "flex",
-                  alignItems: "flex-start",
+                  alignItems: "stretch",
+                  alignSelf: "stretch",
                   width: "100%",
+                  "& > button": { alignSelf: "flex-start" },
                 }}
               >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box
+                  sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: "flex",
+                    alignSelf: "stretch",
+                    cursor: "text",
+                  }}
+                >
                   {textFeld(
                     "glastyp.Sonstiges",
                     "Bemerkung zum Glas",
