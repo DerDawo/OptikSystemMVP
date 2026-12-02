@@ -1,4 +1,11 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FocusEvent as ReactFocusEvent,
+  ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import {
   Identifier,
@@ -138,6 +145,17 @@ export const fokussiereRabattfeld = () =>
         ?.focus(),
     300,
   );
+
+// Preisfeld einer gerade angelegten Zusatzleistung fokussieren; die Zeile
+// erscheint erst nach dem Neuladen, daher einige Versuche
+const fokussiereZusatzbetrag = (bezeichnung: string, versuche = 15) =>
+  window.setTimeout(() => {
+    const feld = [
+      ...document.querySelectorAll<HTMLElement>("[aria-label]"),
+    ].find((e) => e.getAttribute("aria-label") === `Betrag ${bezeichnung}`);
+    if (feld) feld.focus();
+    else if (versuche > 1) fokussiereZusatzbetrag(bezeichnung, versuche - 1);
+  }, 200);
 
 // Datum wie in Prisma: 15.05.2026
 const datum = (wert: unknown) =>
@@ -639,6 +657,8 @@ const ZusatzleistungAuswahl = ({
   const notify = useNotify();
   const refresh = useRefresh();
   const [speichert, setSpeichert] = useState(false);
+  // verhindert doppeltes Anlegen (Enter und danach Verlassen des Felds)
+  const laeuft = useRef(false);
   const [eingabe, setEingabe] = useState("");
   const { data: katalog } = useGetList<Datensatz>("zusatzleistung", {
     filter: { Aktiv: true },
@@ -654,6 +674,8 @@ const ZusatzleistungAuswahl = ({
     }
     const freierText = typeof wahl === "string" ? sonstigesText(wahl) : "";
     if (typeof wahl === "string" && !freierText) return;
+    if (laeuft.current) return;
+    laeuft.current = true;
     setSpeichert(true);
     try {
       let id = typeof wahl === "string" ? null : (wahl.id as number);
@@ -680,13 +702,27 @@ const ZusatzleistungAuswahl = ({
       });
       setEingabe("");
       refresh();
+      // eigene Leistung ohne Preis: gleich den Betrag eintragen lassen
+      if (freierText) fokussiereZusatzbetrag(freierText);
     } catch {
       notify("Zusatzleistung konnte nicht gespeichert werden.", {
         type: "error",
       });
     } finally {
+      laeuft.current = false;
       setSpeichert(false);
     }
+  };
+
+  // "Sonstiges: …" wird auch beim Verlassen des Felds gespeichert (z. B.
+  // Klick in die Preisspalte), nicht nur mit Enter
+  const beimVerlassen = () => {
+    const t = eingabe.trim();
+    if (
+      t.toLowerCase().startsWith(SONSTIGES_PRAEFIX.trim().toLowerCase()) &&
+      sonstigesText(t) !== "Sonstiges"
+    )
+      void hinzufuegen(t);
   };
 
   return (
@@ -748,6 +784,10 @@ const ZusatzleistungAuswahl = ({
             inputProps={{
               ...params.inputProps,
               "aria-label": "Zusatzleistung hinzufügen",
+              onBlur: (e: ReactFocusEvent<HTMLInputElement>) => {
+                params.inputProps.onBlur?.(e);
+                beimVerlassen();
+              },
             }}
             placeholder={
               speichert
