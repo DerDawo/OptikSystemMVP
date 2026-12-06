@@ -30,6 +30,7 @@ import {
 import { RECHNUNG_ABSENDER } from "./rechnungTemplate";
 import { ErinnerungenKarte } from "./ErinnerungenKarte";
 import { SchuldnerlisteKarte } from "./SchuldnerlisteKarte";
+import { BewertungsbittenKarte } from "./BewertungsbittenKarte";
 
 /*
  * "Heute zu tun" im Dashboard: Listen aus den Daten der Kartei
@@ -467,6 +468,7 @@ export const DashboardAufgaben = ({
             return obenSlot ? createPortal(karte, obenSlot) : null;
           })}
         <SchuldnerlisteKarte />
+        <BewertungsbittenKarte stand={stand} />
       </Box>
     </Box>
   );
