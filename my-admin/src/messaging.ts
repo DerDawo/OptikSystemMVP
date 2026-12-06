@@ -52,7 +52,7 @@ export const sendMessage = async (
 // functions.invoke meldet bei einem Fehlerstatus nur "Edge Function returned a
 // non-2xx status code". Die verständliche Meldung der Function steht im Body
 // ({ error: "..." }) der Antwort.
-const readFunctionError = async (error: {
+export const readFunctionError = async (error: {
   message: string;
   context?: unknown;
 }): Promise<string> => {

@@ -20,6 +20,7 @@ import {
   BookIcon,
   BuildingIcon,
   CalendarIcon,
+  ChatIcon,
   ChevronDownIcon,
   DashboardIcon,
   DocumentIcon,
@@ -40,6 +41,7 @@ import unicornLogo from "./assets/unicorn-weiss.png";
 import { useOffeneAnfragen } from "./OnlineAnfragenSeite";
 import { useOffeneKundenAppNachrichten } from "./KundenAppNachrichten";
 import { useOffeneTelefonAufgaben } from "./TelefonAssistentSeite";
+import { useOffeneWhatsApp } from "./WhatsAppSeite";
 import { useRolle } from "./rolle";
 import { useAbrechnungFreigabe } from "./AbrechnungSperre";
 
@@ -64,6 +66,18 @@ const TelefonAssistentEintrag = () => {
       to="/telefon-assistent"
       primaryText={offen ? `Telefon-Assistent (${offen})` : "Telefon-Assistent"}
       leftIcon={<PhoneIcon />}
+    />
+  );
+};
+
+// WhatsApp-Assistent mit Anzahl offener Kundennachrichten
+const WhatsAppEintrag = () => {
+  const offen = useOffeneWhatsApp();
+  return (
+    <Menu.Item
+      to="/whatsapp"
+      primaryText={offen ? `WhatsApp (${offen})` : "WhatsApp"}
+      leftIcon={<ChatIcon />}
     />
   );
 };
@@ -233,6 +247,7 @@ export const MyMenu = () => {
       />
       <OnlineAnfragenEintrag />
       <TelefonAssistentEintrag />
+      <WhatsAppEintrag />
 
       <Section label="Kunden" />
       <Menu.Item to="/kunde" primaryText="Kunden" leftIcon={<UsersIcon />} />
