@@ -114,3 +114,4 @@ export const UserPlusIcon = lineIcon(
   "UserPlusIcon",
 );
 export const ChevronDownIcon = lineIcon("M6 9l6 6 6-6", "ChevronDownIcon");
+export const ChatIcon = lineIcon("M4 5h16v11H9l-5 4zM8 9h8M8 12h5", "ChatIcon");
