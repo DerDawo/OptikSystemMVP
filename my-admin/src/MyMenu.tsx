@@ -29,6 +29,7 @@ import {
   LayersIcon,
   LensIcon,
   ListIcon,
+  MailIcon,
   PrescriptionIcon,
   ReceiptIcon,
   SearchIcon,
@@ -38,6 +39,7 @@ import {
 import unicornLogo from "./assets/unicorn-weiss.png";
 import { useOffeneAnfragen } from "./OnlineAnfragenSeite";
 import { useOffeneKundenAppNachrichten } from "./KundenAppNachrichten";
+import { useUngeleseneMails } from "./MailEingangSeite";
 import { useRolle } from "./rolle";
 import { useAbrechnungFreigabe } from "./AbrechnungSperre";
 
@@ -50,6 +52,20 @@ const OnlineAnfragenEintrag = () => {
       to="/online-anfragen"
       primaryText={offen ? `Online-Anfragen (${offen})` : "Online-Anfragen"}
       leftIcon={<CalendarIcon />}
+    />
+  );
+};
+
+// Mails an info@ mit Anzahl der ungelesenen
+const PosteingangEintrag = () => {
+  const ungelesen = useUngeleseneMails();
+  return (
+    <Menu.Item
+      to="/posteingang"
+      primaryText={
+        ungelesen ? `Posteingang info@ (${ungelesen})` : "Posteingang info@"
+      }
+      leftIcon={<MailIcon />}
     />
   );
 };
@@ -218,6 +234,7 @@ export const MyMenu = () => {
         leftIcon={<CalendarIcon />}
       />
       <OnlineAnfragenEintrag />
+      <PosteingangEintrag />
 
       <Section label="Kunden" />
       <Menu.Item to="/kunde" primaryText="Kunden" leftIcon={<UsersIcon />} />
