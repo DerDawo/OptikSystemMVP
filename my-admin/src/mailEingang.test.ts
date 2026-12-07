@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   absenderAnzeige,
+  empfangenKurz,
   groesseText,
   sicheresMailHtml,
   vorschau,
@@ -67,5 +68,19 @@ describe("sicheresMailHtml", () => {
     expect(html).toContain("default-src 'none'");
     expect(html).toContain("img-src data:");
     expect(html).toContain('<img src="https://tracker.example/p.gif">');
+  });
+});
+
+describe("empfangenKurz", () => {
+  const jetzt = new Date("2026-12-07T10:00:00+01:00");
+  it("zeigt heute nur die Uhrzeit, in Berliner Zeit", () => {
+    expect(empfangenKurz("2026-12-07T08:12:00Z", jetzt)).toBe("09:12");
+  });
+  it("zeigt gestern mit Uhrzeit", () => {
+    expect(empfangenKurz("2026-12-06T16:40:00Z", jetzt)).toBe("gestern 17:40");
+  });
+  it("zeigt ältere Tage als Datum, über ein Jahr mit Jahr", () => {
+    expect(empfangenKurz("2026-12-03T10:00:00Z", jetzt)).toBe("03.12.");
+    expect(empfangenKurz("2025-11-03T10:00:00Z", jetzt)).toBe("03.11.2025");
   });
 });

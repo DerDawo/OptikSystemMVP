@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Title, useNotify } from "react-admin";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -26,6 +26,7 @@ import {
   istWichtig,
   kategorieFarbe,
   MAIL_BUCKET,
+  MAILS_GEAENDERT,
   WICHTIGE_KATEGORIEN,
   sicheresMailHtml,
   vorschau,
@@ -47,7 +48,6 @@ const SPALTEN =
   'id, "Empfangen", "Von", "Von_Name", "An", "Cc", "Antwort_An", "Betreff", "Text", "Html", "Anhaenge", "Kategorie", "Quelle", "Telefon", "Gelesen", "Erledigt", kunde_id';
 const SEITE = 100;
 const LINK_GUELTIG_SEKUNDEN = 120;
-const MAILS_GEAENDERT = "mail-eingang-geaendert";
 
 type Ansicht = "wichtig" | "alle" | "erledigt";
 
@@ -321,6 +321,17 @@ export const MailEingangSeite = () => {
     setOffenId(m.id);
     if (!m.Gelesen) void aendern(m.id, { Gelesen: true });
   };
+
+  // Von der Startseite: /posteingang?mail=<id> öffnet diese Mail direkt
+  const [suchParameter, setSuchParameter] = useSearchParams();
+  const mailAusLink = Number(suchParameter.get("mail")) || null;
+  useEffect(() => {
+    if (!mailAusLink || !mails) return;
+    const m = mails.find((x) => x.id === mailAusLink);
+    if (m) oeffnen(m);
+    setSuchParameter({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mailAusLink, mails]);
 
   const offen = mails?.find((m) => m.id === offenId) ?? null;
 
