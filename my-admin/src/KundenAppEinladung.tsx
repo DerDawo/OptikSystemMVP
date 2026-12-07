@@ -13,13 +13,14 @@ import {
   DialogTitle,
   Stack,
   Typography,
+  Tooltip,
 } from "@mui/material";
 import { supabase } from "./utils";
 import {
-  buildExternalMessageUrl,
   choosePhoneNumberForMessaging,
-  openExternalMessage,
+  whatsappBusinessAktiv,
 } from "./messaging";
+import { SMS_HINWEIS, sendeNachricht } from "./nachrichtSenden";
 import { RECHNUNG_ABSENDER } from "./rechnungTemplate";
 import { einladungsLink, einladungsText } from "./kundenapp/kundenAppLogik";
 
@@ -125,13 +126,19 @@ export const KundenAppEinladung = ({
   const svg = useMemo(() => (link ? qrSvg(link) : ""), [link]);
 
   const senden = (kanal: "whatsapp" | "sms" | "email") =>
-    openExternalMessage(
-      buildExternalMessageUrl(kanal, {
-        to: kanal === "email" ? email : handy,
-        subject: `Ihre Kunden-App von ${firma}`,
-        message: text,
-      }),
-    );
+    void sendeNachricht({
+      kanal,
+      an: kanal === "email" ? email : handy,
+      betreff: `Ihre Kunden-App von ${firma}`,
+      text,
+      kundeId: kunde.id as number,
+      anlass: "Einladung Kunden-App",
+      // der Link ist der Zugangsschlüssel: nie im Protokoll speichern
+      protokollText: link ? text.split(link).join("[Zugangslink]") : text,
+    }).then((e) => {
+      if (!e.ok)
+        notify(e.fehler ?? "Nachricht nicht gesendet.", { type: "error" });
+    });
 
   const ohneGeburtsdatum = !kunde.Geburtsdatum;
 
@@ -199,21 +206,31 @@ export const KundenAppEinladung = ({
                 flexWrap="wrap"
                 justifyContent="center"
               >
-                <Button
-                  variant="contained"
-                  disabled={!handy}
-                  onClick={() => senden("whatsapp")}
-                  sx={{ bgcolor: "#25D366", "&:hover": { bgcolor: "#1da851" } }}
-                >
-                  WhatsApp
-                </Button>
-                <Button
-                  variant="contained"
-                  disabled={!handy}
-                  onClick={() => senden("sms")}
-                >
-                  SMS
-                </Button>
+                {/* WhatsApp nur über die Geschäftsnummer */}
+                {whatsappBusinessAktiv() && (
+                  <Button
+                    variant="contained"
+                    disabled={!handy}
+                    onClick={() => senden("whatsapp")}
+                    sx={{
+                      bgcolor: "#25D366",
+                      "&:hover": { bgcolor: "#1da851" },
+                    }}
+                  >
+                    WhatsApp
+                  </Button>
+                )}
+                <Tooltip title={SMS_HINWEIS}>
+                  <span>
+                    <Button
+                      variant="contained"
+                      disabled={!handy}
+                      onClick={() => senden("sms")}
+                    >
+                      SMS
+                    </Button>
+                  </span>
+                </Tooltip>
                 <Button
                   variant="contained"
                   disabled={!email}

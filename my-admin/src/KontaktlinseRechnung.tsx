@@ -21,7 +21,6 @@ import ReceiptIcon from "@mui/icons-material/Receipt";
 import PrintIcon from "@mui/icons-material/Print";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import EmailIcon from "@mui/icons-material/Email";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import { supabase } from "./utils";
 import {
   buildKontaktlinsenRechnungPreviewHtml,
@@ -123,6 +122,11 @@ export const KontaktlinseRechnungButton = ({
             `E-Mail-Adresse ${adresse} kopiert – in der E-Mail beim Empfänger einfügen.`,
             { type: "info", autoHideDuration: 15000 },
           ),
+        undefined,
+        {
+          kundeId: (kunde?.id as number) ?? null,
+          anlass: "Kontaktlinsen-Rechnung",
+        },
       );
       if (ergebnis === "heruntergeladen") {
         notify(
@@ -225,14 +229,6 @@ export const KontaktlinseRechnungButton = ({
             onClick={() => versenden("email")}
           >
             {versendet === "email" ? "PDF wird erstellt …" : "Per E-Mail"}
-          </Button>
-          <Button
-            startIcon={<WhatsAppIcon />}
-            disabled={versendet !== null}
-            onClick={() => versenden("whatsapp")}
-            sx={{ color: "#1da851" }}
-          >
-            {versendet === "whatsapp" ? "PDF wird erstellt …" : "Per WhatsApp"}
           </Button>
           <Box sx={{ flex: 1 }} />
           <Button onClick={() => setOffen(false)}>Schließen</Button>

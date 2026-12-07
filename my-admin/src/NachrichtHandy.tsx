@@ -11,11 +11,8 @@ import {
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import SendIcon from "@mui/icons-material/Send";
-import {
-  buildExternalMessageUrl,
-  normalizePhoneNumberForSms,
-  openExternalMessage,
-} from "./messaging";
+import { normalizePhoneNumberForSms } from "./messaging";
+import { SMS_HINWEIS, sendeNachricht } from "./nachrichtSenden";
 import { renderMessageTemplate } from "./nachrichtenPlatzhalter";
 import { sortiereVorlagen } from "./nachrichtenReihenfolge";
 import { TerminvorschlagAuswahl } from "./TerminvorschlagAuswahl";
@@ -23,9 +20,10 @@ import { TerminvorschlagAuswahl } from "./TerminvorschlagAuswahl";
 /*
  * Nachricht an einen Kunden im Stil eines Handys: oben Name und Nummer,
  * Vorlagen zum Antippen (Tabelle "nachrichten", Platzhalter werden ersetzt),
- * unten das Eingabefeld mit Senden-Knopf. "Senden" öffnet WhatsApp bzw. die
- * SMS-App mit der fertigen Nachricht an diese Nummer - der Versand selbst
- * geschieht dort (direkter Versand bräuchte die WhatsApp Business API).
+ * unten das Eingabefeld mit Senden-Knopf. "Senden" öffnet bei SMS die
+ * SMS-App (über das verbundene iPhone) mit der fertigen Nachricht; WhatsApp
+ * geht nur über die Geschäftsnummer (sendeNachricht). Jede Nachricht wird
+ * im Kundenprotokoll gespeichert.
  */
 
 export type NachrichtKanal = "whatsapp" | "sms";
@@ -84,20 +82,29 @@ export const NachrichtHandy = ({
   };
   const farben = FARBEN[kanal];
 
-  const senden = () => {
+  const [sendet, setSendet] = useState(false);
+  const senden = async () => {
     const inhalt = nachricht.trim();
-    if (!inhalt) return;
-    openExternalMessage(
-      buildExternalMessageUrl(kanal, { to: nummer, message: inhalt }),
-    );
+    if (!inhalt || sendet) return;
+    setSendet(true);
+    const ergebnis = await sendeNachricht({
+      kanal,
+      an: nummer,
+      text: inhalt,
+      kundeId: text(kunde?.id) || null,
+    });
+    setSendet(false);
+    if (!ergebnis.ok) {
+      notify(ergebnis.fehler ?? "Nachricht konnte nicht gesendet werden.", {
+        type: "error",
+      });
+      return;
+    }
     notify(
       kanal === "whatsapp"
-        ? "WhatsApp geöffnet. Der Text ist auch kopiert – ist das Eingabefeld leer, hineinklicken und Strg+V drücken, dann senden."
-        : "SMS-App wurde mit der Nachricht geöffnet.",
-      {
-        type: "info",
-        autoHideDuration: kanal === "whatsapp" ? 15000 : undefined,
-      },
+        ? "WhatsApp über die Geschäftsnummer gesendet."
+        : "SMS-App wurde mit der Nachricht geöffnet (über das verbundene iPhone).",
+      { type: kanal === "whatsapp" ? "success" : "info" },
     );
     onClose();
   };
@@ -220,6 +227,14 @@ export const NachrichtHandy = ({
                 sx={{ textAlign: "center", color: "#667", mb: 1 }}
               >
                 Vorlage antippen oder Nachricht unten eintippen.
+                {kanal === "sms" && (
+                  <>
+                    <br />
+                    <Box component="span" sx={{ fontSize: 12 }}>
+                      {SMS_HINWEIS}
+                    </Box>
+                  </>
+                )}
               </Typography>
             )}
           </Box>
@@ -285,7 +300,7 @@ export const NachrichtHandy = ({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
-                  senden();
+                  void senden();
                 }
               }}
               placeholder="Nachricht"
@@ -301,8 +316,8 @@ export const NachrichtHandy = ({
               }}
             />
             <IconButton
-              onClick={senden}
-              disabled={!nachricht.trim()}
+              onClick={() => void senden()}
+              disabled={sendet || !nachricht.trim()}
               aria-label="Senden"
               sx={{
                 bgcolor: kanal === "whatsapp" ? "#25D366" : farben.kopf,

@@ -5,6 +5,10 @@ import {
   openExternalMessage,
   type MessageChannel,
 } from "./messaging";
+import {
+  WHATSAPP_NICHT_EINGERICHTET,
+  protokolliereNachricht,
+} from "./nachrichtSenden";
 
 // Seitenformate in PDF-Punkten und die Breite bei 96 dpi in Bildschirmpixeln
 const SEITENFORMATE = {
@@ -188,9 +192,32 @@ export const belegVersenden = async (
   datei: File,
   nachricht: { an: string; betreff: string; text: string },
   beiAdresseKopiert?: (adresse: string) => void,
-  // schon beim Klick geöffnetes Fenster für Gmail bzw. WhatsApp
+  // schon beim Klick geöffnetes Fenster für Gmail
   vorab?: Window | null,
+  // für das Kundenprotokoll (kunde_nachricht)
+  protokoll?: { kundeId?: number | string | null; anlass?: string },
 ): Promise<VersandErgebnis> => {
+  // PDFs nie über die WhatsApp-App (privates Konto); über die
+  // Geschäftsnummer kommt der Dateiversand erst später (Stufe 2)
+  if (kanal === "whatsapp") {
+    vorab?.close();
+    throw new Error(WHATSAPP_NICHT_EINGERICHTET);
+  }
+  const merken = (ergebnis: VersandErgebnis) => {
+    if (ergebnis !== "abgebrochen")
+      void protokolliereNachricht(
+        {
+          kanal,
+          an: nachricht.an,
+          betreff: nachricht.betreff,
+          text: `${nachricht.text}\n\n[Anhang: ${datei.name}]`,
+          kundeId: protokoll?.kundeId ?? null,
+          anlass: protokoll?.anlass,
+        },
+        "an_app_uebergeben",
+      );
+    return ergebnis;
+  };
   // Am Computer bietet das Teilen-Menü weder Gmail noch WhatsApp an (die
   // Mac-App von WhatsApp fehlt dort), daher gleich Gmail bzw. den Chat des
   // Kunden öffnen und die Datei speichern. Am Handy/iPad bleibt das
@@ -211,7 +238,7 @@ export const belegVersenden = async (
         title: nachricht.betreff,
         text: nachricht.text,
       });
-      return "geteilt";
+      return merken("geteilt");
     } catch (fehler) {
       if (fehler instanceof DOMException && fehler.name === "AbortError")
         return "abgebrochen";
@@ -227,7 +254,7 @@ export const belegVersenden = async (
     }),
     vorab,
   );
-  if (vorab) return "heruntergeladen";
+  if (vorab) return merken("heruntergeladen");
   // Chrome blockiert den automatischen Download gern: das PDF zusätzlich in
   // einem eigenen Tab öffnen, von dort lässt es sich speichern (Tab bleibt
   // offen, Gmail/WhatsApp kommt danach in den Vordergrund)
@@ -238,5 +265,5 @@ export const belegVersenden = async (
   } catch {
     // Pop-up blockiert: dann bleibt der Download
   }
-  return "heruntergeladen";
+  return merken("heruntergeladen");
 };

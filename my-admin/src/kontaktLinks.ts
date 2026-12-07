@@ -3,6 +3,7 @@ import {
   isMobilePhoneNumber,
   normalizePhoneNumberForSms,
   normalizePhoneNumberForWhatsapp,
+  whatsappBusinessAktiv,
 } from "./messaging";
 
 // Direkte Kontaktaufnahme aus einem Kontaktfeld der Kundenseite: Anrufen,
@@ -18,7 +19,10 @@ export type KontaktAktion = {
 
 const EMAIL = /[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]+/;
 
-export const kontaktAktionen = (wert: unknown): KontaktAktion[] => {
+export const kontaktAktionen = (
+  wert: unknown,
+  mitWhatsapp = whatsappBusinessAktiv(),
+): KontaktAktion[] => {
   const text = String(wert ?? "").trim();
   if (!text) return [];
 
@@ -35,14 +39,19 @@ export const kontaktAktionen = (wert: unknown): KontaktAktion[] => {
     { art: "anrufen", titel: "Anrufen", href: `tel:${nummer}` },
   ];
   if (isMobilePhoneNumber(text)) {
-    aktionen.push(
-      { art: "sms", titel: "SMS schreiben", href: `sms:${nummer}` },
-      {
+    aktionen.push({
+      art: "sms",
+      titel: "SMS schreiben",
+      href: `sms:${nummer}`,
+    });
+    // WhatsApp nur über die Geschäftsnummer; der Link dient dann nur als
+    // Merkmal (das Nachrichten-Fenster sendet über die Business API)
+    if (mitWhatsapp)
+      aktionen.push({
         art: "whatsapp",
-        titel: "WhatsApp öffnen",
+        titel: "WhatsApp (Geschäftsnummer)",
         href: `https://wa.me/${normalizePhoneNumberForWhatsapp(text)}`,
-      },
-    );
+      });
   }
   return aktionen;
 };

@@ -67,7 +67,13 @@ import {
   openExternalMessage,
   sendMessagesInBackground,
   summarizeDeliveryResults,
+  whatsappBusinessAktiv,
 } from "./messaging";
+import {
+  SMS_HINWEIS,
+  protokolliereNachricht,
+  sendeNachricht,
+} from "./nachrichtSenden";
 import {
   EditActionsBar,
   FieldRow,
@@ -92,6 +98,7 @@ import { KrankenkasseInput } from "./krankenkassen";
 import { AugenarztAuswahlInput } from "./aerzteSeite";
 import { KundeBrillenversicherungen } from "./KundeBrillenversicherungen";
 import { KundeKassenrezepte } from "./KundeKassenrezepte";
+import { KundeNachrichten } from "./KundeNachrichten";
 
 const messageChannelIcons: Record<MessageChannel, typeof SmsIcon> = {
   sms: SmsIcon,
@@ -588,6 +595,8 @@ export const KundeShow = () => {
               <KundeBrillenversicherungen />
               {/* Über die Sammelabrechnung abgerechnete Kassenrezepte */}
               <KundeKassenrezepte />
+              {/* Aus UNICORN gesendete SMS, E-Mails, WhatsApp (Protokoll) */}
+              <KundeNachrichten />
               <DatenbankInfo />
             </ShowColumn>
           </Box>
@@ -1032,10 +1041,27 @@ export const KundeMessage = () => {
       .filter(Boolean)
       .join(" ")
       .trim() || `ID ${recordId}`;
+  // WhatsApp nur über die Geschäftsnummer (sonst kein WhatsApp-Kanal)
   const deliveryTargets = {
     sms: messageCustomer.phoneNumber,
-    whatsapp: messageCustomer.phoneNumber,
+    whatsapp: whatsappBusinessAktiv() ? messageCustomer.phoneNumber : "",
     email: messageCustomer.email,
+  };
+  const protokollAuftrag = (channel: MessageChannel) => ({
+    kanal: channel,
+    an: deliveryTargets[channel],
+    text: nachrichtText,
+    betreff: channel === "email" ? nachrichtBetreff : undefined,
+    kundeId: recordId,
+    anlass: "Nachricht senden",
+  });
+  // Link in der passenden App öffnen und im Kundenprotokoll festhalten
+  const oeffneLink = (link: { channel: MessageChannel; url: string }) => {
+    openExternalMessage(link.url);
+    void protokolliereNachricht(
+      protokollAuftrag(link.channel),
+      "an_app_uebergeben",
+    );
   };
   const toggleChannel =
     (channel: MessageChannel) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -1091,6 +1117,14 @@ export const KundeMessage = () => {
       }
 
       setIsSending(false);
+      results.forEach(
+        (r) =>
+          void protokolliereNachricht(
+            protokollAuftrag(r.channel),
+            r.success ? "gesendet" : "fehler",
+            r.error,
+          ),
+      );
       const summary = summarizeDeliveryResults(results);
       notify(summary.message, { type: summary.type, multiLine: true });
       if (summary.type === "success") {
@@ -1099,17 +1133,37 @@ export const KundeMessage = () => {
       return;
     }
 
-    const links = channelsToSend.map((channel) => ({
-      channel,
-      url: buildExternalMessageUrl(channel, {
-        to: deliveryTargets[channel],
-        message: nachrichtText,
-        subject: nachrichtBetreff,
-      }),
-    }));
+    // WhatsApp geht nie über einen Link (private App), sondern direkt über
+    // die Geschäftsnummer
+    if (channelsToSend.includes("whatsapp")) {
+      setIsSending(true);
+      const ergebnis = await sendeNachricht({
+        ...protokollAuftrag("whatsapp"),
+      });
+      if (!isMountedRef.current) return;
+      setIsSending(false);
+      notify(
+        ergebnis.ok
+          ? "WhatsApp über die Geschäftsnummer gesendet."
+          : (ergebnis.fehler ?? "WhatsApp nicht gesendet."),
+        { type: ergebnis.ok ? "success" : "error" },
+      );
+    }
+
+    const links = channelsToSend
+      .filter((channel) => channel !== "whatsapp")
+      .map((channel) => ({
+        channel,
+        url: buildExternalMessageUrl(channel, {
+          to: deliveryTargets[channel],
+          message: nachrichtText,
+          subject: nachrichtBetreff,
+        }),
+      }));
+    if (links.length === 0) return;
 
     setExternalLinks(links);
-    openExternalMessage(links[0].url);
+    oeffneLink(links[0]);
   };
 
   const openCreateTemplateDialog = () => {
@@ -1239,7 +1293,9 @@ export const KundeMessage = () => {
     await loadMessages();
   };
 
-  const channelOrder: MessageChannel[] = ["sms", "whatsapp", "email"];
+  const channelOrder: MessageChannel[] = whatsappBusinessAktiv()
+    ? ["sms", "whatsapp", "email"]
+    : ["sms", "email"];
 
   return (
     <Box
@@ -1577,8 +1633,8 @@ export const KundeMessage = () => {
           >
             <Typography variant="body2" color="text.secondary">
               Bitte in der geöffneten App absenden.
-              {externalLinks.some((link) => link.channel === "whatsapp")
-                ? " WhatsApp: Der Text ist kopiert – ist das Feld leer, Strg+V drücken."
+              {externalLinks.some((link) => link.channel === "sms")
+                ? ` ${SMS_HINWEIS}`
                 : ""}{" "}
               Erneut öffnen:
             </Typography>
@@ -1587,7 +1643,7 @@ export const KundeMessage = () => {
                 key={link.channel}
                 size="small"
                 variant="text"
-                onClick={() => openExternalMessage(link.url)}
+                onClick={() => oeffneLink(link)}
               >
                 {messageChannelLabels[link.channel]}
               </Button>
