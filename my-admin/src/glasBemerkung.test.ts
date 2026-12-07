@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { farbVorschlaege, hatZusatz, zusatzUmschalten } from "./glasBemerkung";
+import {
+  GLASTYP_STATUS_AUSWAHL,
+  GLAS_ZUSAETZE,
+  farbVorschlaege,
+  hatZusatz,
+  zusatzUmschalten,
+} from "./glasBemerkung";
 
 describe("zusatzUmschalten", () => {
   it("hängt an vorhandenen Text an", () => {
@@ -14,6 +20,27 @@ describe("zusatzUmschalten", () => {
       "1.500, 100077",
     );
     expect(zusatzUmschalten("Extra Durchmesser", "Extra Durchmesser")).toBe("");
+  });
+});
+
+describe("GLAS_ZUSAETZE", () => {
+  it("enthält auch Fassungsart und Glasmaterial", () => {
+    expect(GLAS_ZUSAETZE).toEqual([
+      "Sondercurve",
+      "Extra Durchmesser",
+      "Mustertönung",
+      "Nylor",
+      "Trivex",
+      "Polycarbonat",
+      "Mineral",
+    ]);
+    expect(zusatzUmschalten("1.500", "Trivex")).toBe("1.500, Trivex");
+  });
+});
+
+describe("GLASTYP_STATUS_AUSWAHL", () => {
+  it("bietet bestellt und noch bestellen an", () => {
+    expect(GLASTYP_STATUS_AUSWAHL).toEqual(["noch bestellen", "bestellt"]);
   });
 });
 
