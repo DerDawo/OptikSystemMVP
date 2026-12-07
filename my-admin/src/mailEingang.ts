@@ -133,3 +133,31 @@ export const sicheresMailHtml = (html: string) =>
   `<base target="_blank">` +
   `<style>body{font-family:-apple-system,system-ui,sans-serif;font-size:14px;margin:12px;word-wrap:break-word}img{max-width:100%;height:auto}</style>` +
   `</head><body>${html}</body></html>`;
+
+/** Ereignis, wenn sich Mails geändert haben (Menüzahl, Startseite). */
+export const MAILS_GEAENDERT = "mail-eingang-geaendert";
+
+/**
+ * Kurze Empfangszeit für Listen: "09:12" für heute, "gestern 17:40",
+ * sonst "05.12." (älter als ein Jahr: "05.12.2025"), in Berliner Zeit.
+ */
+export const empfangenKurz = (iso: string, jetzt = new Date()): string => {
+  const tz = "Europe/Berlin";
+  const tag = (d: Date) => d.toLocaleDateString("de-DE", { timeZone: tz });
+  const d = new Date(iso);
+  const uhr = d.toLocaleTimeString("de-DE", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  if (tag(d) === tag(jetzt)) return uhr;
+  const gestern = new Date(jetzt.getTime() - 24 * 60 * 60 * 1000);
+  if (tag(d) === tag(gestern)) return `gestern ${uhr}`;
+  const altGenug = jetzt.getTime() - d.getTime() > 330 * 24 * 60 * 60 * 1000;
+  return d.toLocaleDateString("de-DE", {
+    timeZone: tz,
+    day: "2-digit",
+    month: "2-digit",
+    ...(altGenug ? { year: "numeric" } : {}),
+  });
+};
