@@ -75,6 +75,7 @@ import { RechnungsnummerFeld } from "./RechnungsnummerFeld";
 import { AuftragsstatusLeiste } from "./AuftragsstatusLeiste";
 import { ENTSPIEGELUNGEN } from "./entspiegelungen";
 import { GlasZusatzAuswahl, useGlasFarben } from "./GlasZusatzAuswahl";
+import { GLASTYP_STATUS_AUSWAHL } from "./glasBemerkung";
 import { FASSUNG_HERSTELLER } from "./fassungHersteller";
 import { HerstellerBestellung } from "./HerstellerBestellung";
 import { DIAGNOSEN, baueDiagnose, zerlegeDiagnose } from "./diagnosen";
@@ -1623,6 +1624,7 @@ export const BrilleKarteikarte = () => {
                 "Status",
                 glasFeld("Bestellstatus"),
                 glastyp?.Bestellstatus,
+                { vorschlaege: [...GLASTYP_STATUS_AUSWAHL] },
               )}
             </Feld>
 

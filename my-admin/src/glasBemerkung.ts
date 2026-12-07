@@ -1,5 +1,8 @@
 /*
  * "Bemerkung zum Glas" (glastyp.Sonstiges): Freitext wie "1.500, 100077".
+ * Zusätze: Sonderanfertigungen (Sondercurve, Extra Durchmesser,
+ * Mustertönung), Nylor-Fassung und Glasmaterial (Trivex, Polycarbonat,
+ * Mineral).
  * Häufige Zusätze lassen sich per Auswahl an- und abhaken; sie werden mit
  * Komma an den vorhandenen Text gehängt bzw. wieder herausgenommen, der
  * übrige Text bleibt unverändert.
@@ -9,6 +12,10 @@ export const GLAS_ZUSAETZE = [
   "Sondercurve",
   "Extra Durchmesser",
   "Mustertönung",
+  "Nylor",
+  "Trivex",
+  "Polycarbonat",
+  "Mineral",
 ] as const;
 
 const teile = (text: string) =>
@@ -19,6 +26,9 @@ const teile = (text: string) =>
 
 const gleich = (a: string, b: string) =>
   a.localeCompare(b, "de", { sensitivity: "base" }) === 0;
+
+/** Auswahl im Feld "Status" (glastyp.Bestellstatus); freie Eingabe bleibt */
+export const GLASTYP_STATUS_AUSWAHL = ["noch bestellen", "bestellt"] as const;
 
 /** Steht der Zusatz schon in der Bemerkung (Groß-/Kleinschreibung egal)? */
 export const hatZusatz = (text: unknown, zusatz: string) =>
