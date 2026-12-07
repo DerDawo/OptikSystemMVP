@@ -143,8 +143,10 @@ export const Eingabe = ({
     flex: 1,
     alignSelf: "stretch",
     minWidth: 0,
-    mx: "-6px",
-    px: "6px",
+    // Zahlenfelder (rechts) mit weniger Rand, damit z. B. "-10.25" auch in
+    // schmalen Spalten ganz hineinpasst
+    mx: rechts ? "-3px" : "-6px",
+    px: rechts ? "3px" : "6px",
     my: mehrzeilig ? "-4px" : 0,
     py: mehrzeilig ? "4px" : 0,
   } as const;
@@ -243,7 +245,7 @@ export const Eingabe = ({
         ...flaeche,
         display: "flex",
         alignItems: mehrzeilig ? "flex-start" : "center",
-        justifyContent: rechts ? "flex-end" : "flex-start",
+        justifyContent: rechts ? "safe flex-end" : "flex-start",
         cursor: "text",
         outline: "none",
         overflow: "hidden",
@@ -360,7 +362,7 @@ export const Auswahl = ({
           py: 0,
           display: "flex",
           alignItems: "center",
-          justifyContent: rechts ? "flex-end" : "flex-start",
+          justifyContent: rechts ? "safe flex-end" : "flex-start",
           height: "100%",
           ...(rechts || schlicht ? { pr: "0 !important" } : {}),
         },

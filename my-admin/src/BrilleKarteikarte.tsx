@@ -305,12 +305,22 @@ export const Feld = ({
       bgcolor: summe ? summenFarbe(theme) : feldFarbe(theme),
       minHeight: 24,
       minWidth: 0,
-      px: "6px",
+      px: rechts ? "3px" : "6px",
       py: mehrzeilig ? "4px" : 0,
       display: "flex",
       alignItems: mehrzeilig ? "flex-start" : "center",
-      justifyContent: rechts ? "flex-end" : "flex-start",
+      // "safe": ist die Zelle schmaler als der Wert, beginnt er links, damit
+      // das Vorzeichen (z. B. bei -1.00) nicht abgeschnitten wird
+      justifyContent: rechts ? "safe flex-end" : "flex-start",
       fontSize: "0.9rem",
+      // Zahlenzellen: Schrift wird in engen Spalten kleiner (bis 0,7rem),
+      // damit Werte wie -10.25 ganz lesbar bleiben
+      ...(rechts && !mehrzeilig
+        ? {
+            containerType: "inline-size",
+            "& > *": { fontSize: "clamp(0.7rem, 30cqw, 0.9rem)" },
+          }
+        : {}),
       lineHeight: 1.35,
       fontWeight: summe ? 600 : 400,
       color: "text.primary",
@@ -362,7 +372,12 @@ export const Wert = ({
       px: "6px",
       display: "flex",
       alignItems: "center",
-      justifyContent: rechts ? "flex-end" : links ? "flex-start" : "center",
+      // "safe": zu breite Werte beginnen links (Vorzeichen bleibt sichtbar)
+      justifyContent: rechts
+        ? "safe flex-end"
+        : links
+          ? "flex-start"
+          : "safe center",
       fontSize: "0.9rem",
       whiteSpace: "nowrap",
       overflow: "hidden",
