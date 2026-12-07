@@ -487,7 +487,7 @@ const KundeShowActions = () => (
 export const KundenDataTable = (props: Partial<DataTableProps>) => (
   <DataTable rowClick="show" {...props}>
     <DataTable.Col source="id" />
-    <DataTable.Col label="Kunde">
+    <DataTable.Col label="Kunde" sortBy="Nachname">
       <FunctionField
         render={(record) => {
           if (!record) return "";
@@ -498,7 +498,7 @@ export const KundenDataTable = (props: Partial<DataTableProps>) => (
         }}
       />
     </DataTable.Col>
-    <DataTable.Col label="Anschrift">
+    <DataTable.Col label="Anschrift" sortBy="Stadt">
       <FunctionField
         render={(record) => {
           if (!record) return "";

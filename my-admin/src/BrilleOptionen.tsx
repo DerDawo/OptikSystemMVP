@@ -23,6 +23,7 @@ import {
 } from "./FormulareDialog";
 import { KK_RECHNER_OEFFNEN } from "./KassenanteilRechner";
 import { BRILLENPASS_OEFFNEN } from "./BrillenpassButton";
+import { STORNO_OEFFNEN } from "./StornoDialog";
 
 /*
  * "Optionen ▾" der Brillenkartei im Aufbau des Prisma-Menüs. Vorhandene
@@ -115,7 +116,16 @@ export const BrilleOptionenMenu = () => {
       <Button onClick={() => navigate("/betrieb/1")}>Voreinstellungen</Button>
       <Divider />
       <AlteMemoButton />
-      <Folgt>2 Auftrag stornieren</Folgt>
+      <Button
+        onClick={() =>
+          window.setTimeout(
+            () => window.dispatchEvent(new Event(STORNO_OEFFNEN)),
+            250,
+          )
+        }
+      >
+        2 Stornorechnung / Retoure
+      </Button>
       <Folgt>3 Auftrag zu anderem Kunden verschieben</Folgt>
       <Button
         onClick={() =>

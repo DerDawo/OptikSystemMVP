@@ -19,6 +19,22 @@ export const rabattOptionen = (vorhanden?: unknown) => {
     : liste;
 };
 
+// Feld "Rabatt" der Brillenkartei ist frei beschreibbar (z. B.
+// "Mitarbeiterrabatt"); die drei Standardrabatte stehen als Vorschläge
+// darin. Angezeigt wird für sie der ausführliche Name.
+export const RABATT_VORSCHLAEGE = RABATTE.map((r) => r.id);
+
+export const rabattAnzeige = (wert: unknown): string => {
+  const t = wert == null ? "" : String(wert).trim();
+  return RABATTE.find((r) => r.id === t)?.name ?? t;
+};
+
+/** Hat der Rabatt keinen festen Prozentsatz (Betrag von Hand eintragen)? */
+export const rabattOhneFestenSatz = (wert: unknown): boolean => {
+  const t = wert == null ? "" : String(wert).trim();
+  return Boolean(t) && RABATTE.find((r) => r.id === t)?.prozent == null;
+};
+
 // Zu speichernde Felder bei Auswahl eines Rabatts: fester Prozentsatz,
 // beim Sonderrabatt bleibt der eingetragene, ohne Rabatt wird er geleert.
 export const rabattDaten = (

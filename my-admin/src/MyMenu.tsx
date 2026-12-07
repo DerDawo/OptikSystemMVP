@@ -31,6 +31,7 @@ import {
   LensIcon,
   ListIcon,
   PhoneIcon,
+  MailIcon,
   PrescriptionIcon,
   ReceiptIcon,
   SearchIcon,
@@ -42,6 +43,7 @@ import { useOffeneAnfragen } from "./OnlineAnfragenSeite";
 import { useOffeneKundenAppNachrichten } from "./KundenAppNachrichten";
 import { useOffeneTelefonAufgaben } from "./TelefonAssistentSeite";
 import { useOffeneWhatsApp } from "./WhatsAppSeite";
+import { useUngeleseneMails } from "./MailEingangSeite";
 import { useRolle } from "./rolle";
 import { useAbrechnungFreigabe } from "./AbrechnungSperre";
 
@@ -78,6 +80,20 @@ const WhatsAppEintrag = () => {
       to="/whatsapp"
       primaryText={offen ? `WhatsApp (${offen})` : "WhatsApp"}
       leftIcon={<ChatIcon />}
+    />
+  );
+};
+
+// Mails an info@ mit Anzahl der ungelesenen
+const PosteingangEintrag = () => {
+  const ungelesen = useUngeleseneMails();
+  return (
+    <Menu.Item
+      to="/posteingang"
+      primaryText={
+        ungelesen ? `Posteingang info@ (${ungelesen})` : "Posteingang info@"
+      }
+      leftIcon={<MailIcon />}
     />
   );
 };
@@ -248,6 +264,7 @@ export const MyMenu = () => {
       <OnlineAnfragenEintrag />
       <TelefonAssistentEintrag />
       <WhatsAppEintrag />
+      <PosteingangEintrag />
 
       <Section label="Kunden" />
       <Menu.Item to="/kunde" primaryText="Kunden" leftIcon={<UsersIcon />} />

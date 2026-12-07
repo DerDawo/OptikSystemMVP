@@ -236,6 +236,17 @@ export const whatsappWebUrl = (url: string): string | null => {
   return `https://web.whatsapp.com/send?phone=${treffer[1]}${text ? `&text=${text}` : ""}`;
 };
 
+// WhatsApp am PC über die installierte WhatsApp-App (whatsapp://): die App
+// hat nur ein Fenster und wechselt dort in den Chat. WhatsApp Web lässt sich
+// dagegen nicht wiederverwenden (es trennt sich vom öffnenden Fenster), so
+// dass jeder Klick ein weiteres Fenster öffnete.
+export const whatsappAppUrl = (url: string): string | null => {
+  const treffer = /^https:\/\/wa\.me\/(\d+)(?:\?text=(.*))?$/.exec(url);
+  if (!treffer) return null;
+  const text = treffer[2] ?? "";
+  return `whatsapp://send?phone=${treffer[1]}${text ? `&text=${text}` : ""}`;
+};
+
 // E-Mail am PC über Gmail im Browser statt des Mail-Programms (Outlook,
 // Apple Mail): Empfänger, Betreff und Text wie im mailto-Link. Liefert null
 // für andere Links.

@@ -96,6 +96,7 @@ export const DocumentIcon = lineIcon(
   "DocumentIcon",
 );
 export const PlusIcon = lineIcon("M12 5v14M5 12h14", "PlusIcon");
+export const MailIcon = lineIcon("M3 6h18v12H3zM3 7l9 6 9-6", "MailIcon");
 export const ClockIcon = lineIcon(
   "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   "ClockIcon",

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Confirm, useNotify, useRefresh } from "react-admin";
-import { Box, Button } from "@mui/material";
+import { Box, Button, Tooltip } from "@mui/material";
 import { supabase } from "./utils";
 
 /*
@@ -31,7 +31,44 @@ export const RechnungsnummerFeld = ({
   const [frage, setFrage] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
   const text = nummer == null ? "" : String(nummer).trim();
-  if (text) return <>{text}</>;
+  // Hinweis, wenn es zur Brillenrechnung schon eine Stornorechnung gibt
+  const [storno, setStorno] = useState<number | null>(null);
+  useEffect(() => {
+    setStorno(null);
+    if (!text || art !== "brille") return;
+    let aktiv = true;
+    void supabase
+      .from("stornorechnung")
+      .select("Brutto")
+      .eq("brille_id", id)
+      .then(({ data }) => {
+        if (!aktiv || !data?.length) return;
+        setStorno(
+          data.reduce(
+            (s, z) => s + Number((z as { Brutto: number }).Brutto),
+            0,
+          ),
+        );
+      });
+    return () => {
+      aktiv = false;
+    };
+  }, [text, art, id]);
+  if (text)
+    return storno == null ? (
+      <>{text}</>
+    ) : (
+      <Tooltip
+        title={`Stornorechnung(en) über ${storno.toFixed(2).replace(".", ",")} € – Optionen ▾ › Stornorechnung / Retoure`}
+      >
+        <Box component="span">
+          {text}{" "}
+          <Box component="span" sx={{ color: "error.main", fontWeight: 600 }}>
+            storniert
+          </Box>
+        </Box>
+      </Tooltip>
+    );
 
   const vergeben = async () => {
     setFrage(false);

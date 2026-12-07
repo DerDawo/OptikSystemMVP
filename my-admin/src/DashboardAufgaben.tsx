@@ -31,6 +31,7 @@ import {
 import { SMS_HINWEIS, sendeNachricht } from "./nachrichtSenden";
 import { RECHNUNG_ABSENDER } from "./rechnungTemplate";
 import { ErinnerungenKarte } from "./ErinnerungenKarte";
+import { PosteingangKarte } from "./PosteingangKarte";
 import { SchuldnerlisteKarte } from "./SchuldnerlisteKarte";
 import { BewertungsbittenKarte } from "./BewertungsbittenKarte";
 
@@ -252,8 +253,8 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
 const ZULETZT_TITEL = "Zuletzt angelegt oder angesehen";
 const UEBERFAELLIG_TITEL = "Überfällige Aufträge";
 // Karten, die im oberen Kartenbereich (obenSlot) statt in "Heute zu tun" stehen,
-// in dieser Reihenfolge: "Zuletzt angelegt oder angesehen" steht gleich neben
-// den Erinnerungen, danach die überfälligen Aufträge.
+// in dieser Reihenfolge nach den Erinnerungen und dem Posteingang info@:
+// "Zuletzt angelegt oder angesehen", danach die überfälligen Aufträge.
 const OBEN_TITEL = [ZULETZT_TITEL, UEBERFAELLIG_TITEL];
 
 // obenSlot: Erinnerungen, Überfällige Aufträge und "Zuletzt angelegt oder
@@ -471,10 +472,19 @@ export const DashboardAufgaben = ({
       >
         <Box ref={untenRef} sx={{ display: "contents" }} />
         {obenSlot === undefined ? (
-          <ErinnerungenKarte stand={stand} />
+          <>
+            <ErinnerungenKarte stand={stand} />
+            <PosteingangKarte stand={stand} />
+          </>
         ) : (
           obenSlot &&
-          createPortal(<ErinnerungenKarte stand={stand} />, obenSlot)
+          createPortal(
+            <>
+              <ErinnerungenKarte stand={stand} />
+              <PosteingangKarte stand={stand} />
+            </>,
+            obenSlot,
+          )
         )}
         {[...listen]
           .sort((a, b) => {

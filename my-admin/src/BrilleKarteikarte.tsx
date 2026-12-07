@@ -1,4 +1,11 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FocusEvent as ReactFocusEvent,
+  ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import {
   Identifier,
@@ -61,16 +68,24 @@ import {
   weitereLeistungenPositionen,
 } from "./leistungenAusNotizen";
 import {
+  RABATT_VORSCHLAEGE,
+  rabattAnzeige,
   rabattDatenBrille,
   rabattEingabeBrille,
-  rabattOptionen,
+  rabattOhneFestenSatz,
 } from "./rabatte";
 import { ZAHLUNGSSTATUS } from "./zahlungsstatus";
+import { SONSTIGES_PRAEFIX, sonstigesText } from "./zusatzleistungSonstiges";
 import { KassenanteilRechner } from "./KassenanteilRechner";
 import { GlasassistentDialog } from "./glaskatalog/Glasassistent";
 import { GlasFinderDialog } from "./GlasFinderDialog";
 import type { Lagerglas } from "./glasFinder";
 import { supabase } from "./utils";
+import {
+  HAEUFIGSTE_ANZAHL,
+  glastypVorschlaege,
+  type GlastypHaeufigkeit,
+} from "./glastypAuswahl";
 import { RechnungsnummerFeld } from "./RechnungsnummerFeld";
 import { AuftragsstatusLeiste } from "./AuftragsstatusLeiste";
 import { ENTSPIEGELUNGEN } from "./entspiegelungen";
@@ -90,6 +105,29 @@ import { DIAGNOSEN, baueDiagnose, zerlegeDiagnose } from "./diagnosen";
 
 type Datensatz = Record<string, unknown> & { id: number };
 
+/** Vorbelegung für den Glas-Hersteller bei neuen Aufträgen. */
+const GLAS_HERSTELLER_VORGABE = "POC";
+
+// meistverkaufte Glastypen (View glastyp_haeufigkeit); einmal je Sitzung
+let glastypHaeufigCache: Promise<GlastypHaeufigkeit[]> | null = null;
+const ladeGlastypHaeufigkeit = (): Promise<GlastypHaeufigkeit[]> => {
+  glastypHaeufigCache ??= Promise.resolve(
+    supabase
+      .from("glastyp_haeufigkeit")
+      .select("Bezeichnung,Anzahl")
+      .gt("Anzahl", 0)
+      .order("Anzahl", { ascending: false })
+      .limit(HAEUFIGSTE_ANZAHL),
+  ).then(({ data, error }) => {
+    if (error) {
+      glastypHaeufigCache = null; // beim nächsten Öffnen erneut versuchen
+      return [];
+    }
+    return (data ?? []) as GlastypHaeufigkeit[];
+  });
+  return glastypHaeufigCache;
+};
+
 const zahl = (wert: unknown) => {
   if (wert === null || wert === undefined || wert === "") return null;
   const n = Number(wert);
@@ -108,6 +146,17 @@ export const fokussiereRabattfeld = () =>
         ?.focus(),
     300,
   );
+
+// Preisfeld einer gerade angelegten Zusatzleistung fokussieren; die Zeile
+// erscheint erst nach dem Neuladen, daher einige Versuche
+const fokussiereZusatzbetrag = (bezeichnung: string, versuche = 15) =>
+  window.setTimeout(() => {
+    const feld = [
+      ...document.querySelectorAll<HTMLElement>("[aria-label]"),
+    ].find((e) => e.getAttribute("aria-label") === `Betrag ${bezeichnung}`);
+    if (feld) feld.focus();
+    else if (versuche > 1) fokussiereZusatzbetrag(bezeichnung, versuche - 1);
+  }, 200);
 
 // Datum wie in Prisma: 15.05.2026
 const datum = (wert: unknown) =>
@@ -592,6 +641,13 @@ export const WerteTabelle = ({
 // Betrag wird rechts daneben eingetragen. Die Summe rechnet ein
 // Datenbank-Trigger neu.
 export const INDIVIDUELL = "Individuell";
+// Letzter Eintrag der Liste: setzt "Sonstiges: " ins Feld, damit man die
+// Leistung frei beschreibt (Enter legt sie als individuelle Leistung an).
+const SONSTIGES_OPTION: Datensatz = {
+  id: -1, // gibt es in der Datenbank nicht
+  Bezeichnung: "Sonstiges (frei beschreiben) …",
+  Betrag: null,
+};
 const ZusatzleistungAuswahl = ({
   z,
   s,
@@ -602,6 +658,8 @@ const ZusatzleistungAuswahl = ({
   const notify = useNotify();
   const refresh = useRefresh();
   const [speichert, setSpeichert] = useState(false);
+  // verhindert doppeltes Anlegen (Enter und danach Verlassen des Felds)
+  const laeuft = useRef(false);
   const [eingabe, setEingabe] = useState("");
   const { data: katalog } = useGetList<Datensatz>("zusatzleistung", {
     filter: { Aktiv: true },
@@ -611,8 +669,14 @@ const ZusatzleistungAuswahl = ({
   const angebot = (katalog ?? []).filter((l) => !vorhanden.includes(l.id));
 
   const hinzufuegen = async (wahl: Datensatz | string) => {
-    const freierText = typeof wahl === "string" ? wahl.trim() : "";
+    if (typeof wahl !== "string" && wahl.id === SONSTIGES_OPTION.id) {
+      setEingabe(SONSTIGES_PRAEFIX);
+      return;
+    }
+    const freierText = typeof wahl === "string" ? sonstigesText(wahl) : "";
     if (typeof wahl === "string" && !freierText) return;
+    if (laeuft.current) return;
+    laeuft.current = true;
     setSpeichert(true);
     try {
       let id = typeof wahl === "string" ? null : (wahl.id as number);
@@ -639,13 +703,27 @@ const ZusatzleistungAuswahl = ({
       });
       setEingabe("");
       refresh();
+      // eigene Leistung ohne Preis: gleich den Betrag eintragen lassen
+      if (freierText) fokussiereZusatzbetrag(freierText);
     } catch {
       notify("Zusatzleistung konnte nicht gespeichert werden.", {
         type: "error",
       });
     } finally {
+      laeuft.current = false;
       setSpeichert(false);
     }
+  };
+
+  // "Sonstiges: …" wird auch beim Verlassen des Felds gespeichert (z. B.
+  // Klick in die Preisspalte), nicht nur mit Enter
+  const beimVerlassen = () => {
+    const t = eingabe.trim();
+    if (
+      t.toLowerCase().startsWith(SONSTIGES_PRAEFIX.trim().toLowerCase()) &&
+      sonstigesText(t) !== "Sonstiges"
+    )
+      void hinzufuegen(t);
   };
 
   return (
@@ -666,7 +744,17 @@ const ZusatzleistungAuswahl = ({
         fullWidth
         openOnFocus
         disabled={speichert}
-        options={angebot}
+        options={[...angebot, SONSTIGES_OPTION]}
+        filterOptions={(optionen, { inputValue }) => {
+          const t = inputValue.trim().toLowerCase();
+          if (!t) return optionen;
+          // "Sonstiges" bleibt immer als letzter Eintrag sichtbar
+          return optionen.filter(
+            (l) =>
+              l.id === SONSTIGES_OPTION.id ||
+              text(l.Bezeichnung).toLowerCase().includes(t),
+          );
+        }}
         value={undefined}
         inputValue={eingabe}
         onInputChange={(_, v, grund) => {
@@ -684,7 +772,9 @@ const ZusatzleistungAuswahl = ({
               {text(l.Bezeichnung)}
             </Box>
             <Box component="span" sx={{ color: "text.secondary" }}>
-              {betragText(l.Betrag)} €
+              {l.id === SONSTIGES_OPTION.id
+                ? "Preis frei"
+                : `${betragText(l.Betrag)} €`}
             </Box>
           </li>
         )}
@@ -695,6 +785,10 @@ const ZusatzleistungAuswahl = ({
             inputProps={{
               ...params.inputProps,
               "aria-label": "Zusatzleistung hinzufügen",
+              onBlur: (e: ReactFocusEvent<HTMLInputElement>) => {
+                params.inputProps.onBlur?.(e);
+                beimVerlassen();
+              },
             }}
             placeholder={
               speichert
@@ -954,16 +1048,26 @@ export const BrilleKarteikarte = () => {
     },
     { staleTime: 5 * 60 * 1000 },
   );
+  // die meistverkauften Gläser (letzte 24 Monate) stehen oben in der Liste
+  const [glastypHaeufig, setGlastypHaeufig] = useState<GlastypHaeufigkeit[]>(
+    [],
+  );
+  useEffect(() => {
+    let aktiv = true;
+    void ladeGlastypHaeufigkeit().then((h) => {
+      if (aktiv) setGlastypHaeufig(h);
+    });
+    return () => {
+      aktiv = false;
+    };
+  }, []);
   const glastypNamen = useMemo(
     () =>
-      [
-        ...new Set(
-          (letzteGlastypen ?? [])
-            .map((g) => text(g.Bezeichnung))
-            .filter(Boolean),
-        ),
-      ].sort((a, b) => a.localeCompare(b, "de")),
-    [letzteGlastypen],
+      glastypVorschlaege(
+        glastypHaeufig,
+        (letzteGlastypen ?? []).map((g) => text(g.Bezeichnung)),
+      ),
+    [glastypHaeufig, letzteGlastypen],
   );
   const glastypFeld = useRef<HTMLDivElement>(null);
   const { data: zuordnungen } = useGetList<Datensatz>(
@@ -995,7 +1099,17 @@ export const BrilleKarteikarte = () => {
 
   if (!brille) return null;
 
-  const glasFeld = komponente("glastyp", "Glastyp", glastyp);
+  // Neue Glasangaben bekommen den Hersteller "POC" vorbelegt (im Feld
+  // jederzeit änderbar). Nur beim ersten Anlegen: hat der Auftrag schon
+  // Glasangaben, bleibt deren Hersteller auch beim Kopieren erhalten.
+  const glasFeld = komponente(
+    "glastyp",
+    "Glastyp",
+    glastyp,
+    brille.Glastyp == null
+      ? { Hersteller: GLAS_HERSTELLER_VORGABE }
+      : undefined,
+  );
   const fassungFeld = komponente("fassung", "Fassung", fassung);
   const textFeld = (
     feld: string,
@@ -1569,14 +1683,27 @@ export const BrilleKarteikarte = () => {
               Bemerkung zum Glas
             </Beschriftung>
             <Feld z={9} s={RECHTS} h={2} mehrzeilig>
+              {/* Eingabe über die volle Höhe beider Zeilen: ein Klick irgendwo
+                  ins Feld startet die freie Eingabe (nicht nur in der ersten
+                  Zeile); der Knopf ▾ bleibt oben rechts */}
               <Box
                 sx={{
                   display: "flex",
-                  alignItems: "flex-start",
+                  alignItems: "stretch",
+                  alignSelf: "stretch",
                   width: "100%",
+                  "& > button": { alignSelf: "flex-start" },
                 }}
               >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box
+                  sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: "flex",
+                    alignSelf: "stretch",
+                    cursor: "text",
+                  }}
+                >
                   {textFeld(
                     "glastyp.Sonstiges",
                     "Bemerkung zum Glas",
@@ -1789,20 +1916,27 @@ export const BrilleKarteikarte = () => {
               Rabatt
             </Beschriftung>
             <Zellen z={zRabatt} s={BREIT} spalten="1fr 110px">
+              {/* frei beschreibbar (z. B. "Mitarbeiterrabatt"), die
+                  Standardrabatte als Vorschläge */}
               <Wert links>
-                <Auswahl
-                  schlicht
-                  name="Rabatt"
-                  wert={brille.RabattBezeichnung}
-                  optionen={rabattOptionen(brille.RabattBezeichnung)}
-                  speichere={async (neu) => {
-                    await auftrag("RabattBezeichnung", (wert) =>
-                      rabattDatenBrille(wert == null ? null : String(wert)),
-                    )(neu);
-                    // Sonderrabatt: gleich den Betrag eintragen lassen
-                    if (neu === "Sonderrabatt") fokussiereRabattfeld();
-                  }}
-                />
+                {textFeld(
+                  "RabattBezeichnung",
+                  "Rabatt",
+                  async (neu) => {
+                    const t = neu == null ? "" : String(neu).trim();
+                    await auftrag("RabattBezeichnung", () =>
+                      rabattDatenBrille(t || null),
+                    )(t || null);
+                    // Sonderrabatt oder eigener Name: gleich den Betrag
+                    // eintragen lassen
+                    if (rabattOhneFestenSatz(t)) fokussiereRabattfeld();
+                  },
+                  brille.RabattBezeichnung,
+                  {
+                    vorschlaege: RABATT_VORSCHLAEGE,
+                    anzeige: rabattAnzeige(brille.RabattBezeichnung),
+                  },
+                )}
               </Wert>
               {/* Prozent ("5") auf Gläser + Fassung oder Euro ("50 €",
                   fester Betrag von der Summe) */}
