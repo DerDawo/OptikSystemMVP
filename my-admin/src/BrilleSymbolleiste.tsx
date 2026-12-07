@@ -23,6 +23,7 @@ import {
 } from "./FormulareDialog";
 import { KK_RECHNER_OEFFNEN } from "./KassenanteilRechner";
 import { BrillenpassButton } from "./BrillenpassButton";
+import { StornoDialog } from "./StornoDialog";
 import { zurueckZiel } from "./seitenVerlauf";
 
 /*
@@ -112,6 +113,8 @@ export const BrilleSymbolleiste = () => {
       </Symbol>
       <FormulareButton symbol />
       <BrillenpassButton />
+      {/* Dialog ohne eigenes Symbol, geöffnet aus "Optionen ▾" */}
+      <StornoDialog />
       <Symbol
         titel="KK-Anteil berechnen"
         onClick={() => window.dispatchEvent(new Event(KK_RECHNER_OEFFNEN))}
