@@ -10,15 +10,13 @@ import {
   Typography,
 } from "@mui/material";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
 import EmailIcon from "@mui/icons-material/EmailOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import dayjs from "dayjs";
 import { tokensFor } from "./designTokens";
-import {
-  buildExternalMessageUrl,
-  isMobilePhoneNumber,
-  openExternalMessage,
-} from "./messaging";
+import { isMobilePhoneNumber, whatsappBusinessAktiv } from "./messaging";
+import { SMS_HINWEIS, sendeNachricht } from "./nachrichtSenden";
 import { RECHNUNG_ABSENDER } from "./rechnungTemplate";
 import {
   BEWERTUNG_BETREFF,
@@ -97,19 +95,32 @@ export const BewertungsbittenKarte = ({ stand }: { stand?: Date | null }) => {
     }
   };
 
-  const senden = (kunde: BewertungKunde, kanal: "whatsapp" | "email") => {
-    const to = kanal === "whatsapp" ? (kunde.Handy ?? "") : (kunde.Email ?? "");
-    const url = buildExternalMessageUrl(kanal, {
-      to,
-      subject: BEWERTUNG_BETREFF,
-      message: bewertungsText(kunde, link, optiker),
+  // Handy: WhatsApp nur über die Geschäftsnummer, sonst SMS
+  const handyKanal = whatsappBusinessAktiv() ? "whatsapp" : "sms";
+  const senden = async (
+    kunde: BewertungKunde,
+    kanal: "whatsapp" | "sms" | "email",
+  ) => {
+    const to = kanal === "email" ? (kunde.Email ?? "") : (kunde.Handy ?? "");
+    const ergebnis = await sendeNachricht({
+      kanal,
+      an: to,
+      betreff: BEWERTUNG_BETREFF,
+      text: bewertungsText(kunde, link, optiker),
+      kundeId: kunde.id,
+      anlass: "Bewertungsbitte",
     });
-    const whatsapp = openExternalMessage(url);
+    if (!ergebnis.ok) {
+      notify(ergebnis.fehler ?? "Nachricht nicht gesendet.", { type: "error" });
+      return;
+    }
     void abhaken(
       kunde,
-      whatsapp
-        ? "WhatsApp geöffnet (Text auch in der Zwischenablage)."
-        : "E-Mail geöffnet.",
+      kanal === "whatsapp"
+        ? "WhatsApp über die Geschäftsnummer gesendet."
+        : kanal === "sms"
+          ? "SMS-App geöffnet (über das verbundene iPhone)."
+          : "E-Mail geöffnet.",
     );
   };
 
@@ -220,13 +231,23 @@ export const BewertungsbittenKarte = ({ stand }: { stand?: Date | null }) => {
                 </Typography>
               </ButtonBase>
               {kunde.Handy && isMobilePhoneNumber(kunde.Handy) && (
-                <Tooltip title="Per WhatsApp fragen">
+                <Tooltip
+                  title={
+                    handyKanal === "whatsapp"
+                      ? "Per WhatsApp fragen (Geschäftsnummer)"
+                      : `Per SMS fragen – ${SMS_HINWEIS}`
+                  }
+                >
                   <IconButton
-                    aria-label={`${kundeName(kunde)} per WhatsApp fragen`}
-                    onClick={() => senden(kunde, "whatsapp")}
-                    color="success"
+                    aria-label={`${kundeName(kunde)} per ${handyKanal === "whatsapp" ? "WhatsApp" : "SMS"} fragen`}
+                    onClick={() => void senden(kunde, handyKanal)}
+                    color={handyKanal === "whatsapp" ? "success" : "primary"}
                   >
-                    <WhatsAppIcon fontSize="small" />
+                    {handyKanal === "whatsapp" ? (
+                      <WhatsAppIcon fontSize="small" />
+                    ) : (
+                      <SmsOutlinedIcon fontSize="small" />
+                    )}
                   </IconButton>
                 </Tooltip>
               )}
@@ -234,7 +255,7 @@ export const BewertungsbittenKarte = ({ stand }: { stand?: Date | null }) => {
                 <Tooltip title="Per E-Mail fragen">
                   <IconButton
                     aria-label={`${kundeName(kunde)} per E-Mail fragen`}
-                    onClick={() => senden(kunde, "email")}
+                    onClick={() => void senden(kunde, "email")}
                     color="primary"
                   >
                     <EmailIcon fontSize="small" />

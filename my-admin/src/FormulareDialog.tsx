@@ -56,7 +56,6 @@ import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import BuildIcon from "@mui/icons-material/Build";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import EmailIcon from "@mui/icons-material/Email";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
   Confirm,
   RaRecord,
@@ -1225,6 +1224,11 @@ const FormulareDialog = ({
             { type: "info", autoHideDuration: 15000 },
           ),
         vorab,
+        {
+          // Arbeitgeber-Rechnungen gehen nicht an den Kunden selbst
+          kundeId: agRechnung ? null : ((kunde?.id as number) ?? null),
+          anlass: art,
+        },
       );
       if (ergebnis !== "abgebrochen") kvMerken();
       if (ergebnis === "heruntergeladen") setVersandDatei(datei);
@@ -1561,14 +1565,8 @@ const FormulareDialog = ({
                   onClick: () => versenden("email"),
                   aus: !versendbar || versendet !== null,
                 },
-                {
-                  text:
-                    versendet === "whatsapp"
-                      ? "PDF wird erstellt …"
-                      : "Per WhatsApp",
-                  onClick: () => versenden("whatsapp"),
-                  aus: !versendbar || versendet !== null,
-                },
+                // PDFs per WhatsApp erst über die Geschäftsnummer (später);
+                // nie über die WhatsApp-App am Mac (privates Konto)
               ].map((knopf) => (
                 <Button
                   key={knopf.text}
@@ -1835,16 +1833,6 @@ const FormulareDialog = ({
                     {versendet === "email"
                       ? "PDF wird erstellt …"
                       : "Per E-Mail"}
-                  </Button>
-                  <Button
-                    startIcon={<WhatsAppIcon />}
-                    disabled={versendet !== null}
-                    onClick={() => versenden("whatsapp")}
-                    sx={{ color: "#1da851" }}
-                  >
-                    {versendet === "whatsapp"
-                      ? "PDF wird erstellt …"
-                      : "Per WhatsApp"}
                   </Button>
                 </>
               )}

@@ -62,11 +62,10 @@ describe("belegVersenden", () => {
     );
   });
 
-  it("kopiert nichts ohne Adresse oder bei WhatsApp", async () => {
+  it("kopiert nichts ohne Adresse", async () => {
     const { writeText } = teilenMoeglich(IPHONE);
     const kopiert = vi.fn();
     await belegVersenden("email", datei, { ...nachricht, an: "" }, kopiert);
-    await belegVersenden("whatsapp", datei, nachricht, kopiert);
     expect(writeText).not.toHaveBeenCalled();
     expect(kopiert).not.toHaveBeenCalled();
   });
@@ -81,21 +80,29 @@ describe("belegVersenden", () => {
     expect(kopiert).not.toHaveBeenCalled();
   });
 
-  it("öffnet bei WhatsApp am Computer gleich den Chat statt des Teilen-Menüs", async () => {
+  it("lehnt WhatsApp ab: nie über die WhatsApp-App (privates Konto)", async () => {
     const { share } = teilenMoeglich(MAC);
     const link = herunterladenMoeglich();
-    const ergebnis = await belegVersenden("whatsapp", datei, {
-      ...nachricht,
-      an: "0170 1234567",
-    });
-    expect(ergebnis).toBe("heruntergeladen");
+    const vorab = { closed: false, close: vi.fn() } as unknown as Window;
+    await expect(
+      belegVersenden(
+        "whatsapp",
+        datei,
+        { ...nachricht, an: "0170 1234567" },
+        undefined,
+        vorab,
+      ),
+    ).rejects.toThrow(/Geschäftsnummer/);
     expect(share).not.toHaveBeenCalled();
-    expect(link.download).toBe("Rechnung-1.pdf");
-    expect(link.click).toHaveBeenCalled();
-    expect(openExternalMessage).toHaveBeenCalledWith(
-      "https://wa.me/491701234567?text=Guten%20Tag",
-      undefined,
-    );
+    expect(link.click).not.toHaveBeenCalled();
+    expect(openExternalMessage).not.toHaveBeenCalled();
+    expect(vorab.close).toHaveBeenCalled();
+    // auch am Handy/iPad nicht über das Teilen-Menü
+    const handy = teilenMoeglich(IPHONE);
+    await expect(
+      belegVersenden("whatsapp", datei, nachricht),
+    ).rejects.toThrow();
+    expect(handy.share).not.toHaveBeenCalled();
   });
 
   it("nutzt das beim Klick geöffnete Fenster und öffnet keinen PDF-Tab", async () => {
@@ -105,29 +112,15 @@ describe("belegVersenden", () => {
     vi.stubGlobal("window", { setTimeout: vi.fn(), open });
     const vorab = { closed: false } as unknown as Window;
     const ergebnis = await belegVersenden(
-      "whatsapp",
+      "email",
       datei,
-      { ...nachricht, an: "0170 1234567" },
+      nachricht,
       undefined,
       vorab,
     );
     expect(ergebnis).toBe("heruntergeladen");
     expect(open).not.toHaveBeenCalled();
-    expect(openExternalMessage).toHaveBeenCalledWith(
-      "https://wa.me/491701234567?text=Guten%20Tag",
-      vorab,
-    );
-  });
-
-  it("nutzt bei WhatsApp am Handy und iPad weiter das Teilen-Menü", async () => {
-    const { share } = teilenMoeglich(IPHONE);
-    expect(await belegVersenden("whatsapp", datei, nachricht)).toBe("geteilt");
-    // iPad meldet sich als Mac, hat aber einen Touchscreen
-    const ipad = teilenMoeglich(MAC, 5);
-    expect(await belegVersenden("whatsapp", datei, nachricht)).toBe("geteilt");
-    expect(share).toHaveBeenCalledTimes(1);
-    expect(ipad.share).toHaveBeenCalledTimes(1);
-    expect(openExternalMessage).not.toHaveBeenCalled();
+    expect(vi.mocked(openExternalMessage).mock.calls[0][1]).toBe(vorab);
   });
 
   it("öffnet bei E-Mail am Computer gleich die E-Mail an den Kunden", async () => {

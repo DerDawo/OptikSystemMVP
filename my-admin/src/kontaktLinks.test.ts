@@ -8,12 +8,19 @@ import { kontaktAktionen } from "./kontaktLinks";
 const arten = (wert: unknown) => kontaktAktionen(wert).map((a) => a.art);
 
 describe("kontaktAktionen", () => {
-  it("Handynummer: anrufen, SMS, WhatsApp", () => {
+  it("Handynummer: anrufen und SMS, kein WhatsApp ohne Geschäftsnummer", () => {
     const aktionen = kontaktAktionen("0171 4336699");
     expect(aktionen.map((a) => a.href)).toEqual([
       "tel:+491714336699",
       "sms:+491714336699",
-      "https://wa.me/491714336699",
+    ]);
+  });
+
+  it("WhatsApp nur, wenn die Geschäftsnummer eingerichtet ist", () => {
+    expect(kontaktAktionen("0171 4336699", true).map((a) => a.art)).toEqual([
+      "anrufen",
+      "sms",
+      "whatsapp",
     ]);
   });
 

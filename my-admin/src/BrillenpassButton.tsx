@@ -17,7 +17,6 @@ import {
   Typography,
 } from "@mui/material";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import EmailIcon from "@mui/icons-material/Email";
 import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -28,11 +27,8 @@ import {
   brillenpassText,
   type BrillenpassDaten,
 } from "./brillenpass";
-import {
-  buildExternalMessageUrl,
-  choosePhoneNumberForMessaging,
-  openExternalMessage,
-} from "./messaging";
+import { choosePhoneNumberForMessaging } from "./messaging";
+import { sendeNachricht } from "./nachrichtSenden";
 
 /*
  * Brillenkartei -> Symbol "Brillenpass": Vorschau der Karte im Handyformat
@@ -115,6 +111,8 @@ export const BrillenpassButton = () => {
             `E-Mail-Adresse ${adresse} kopiert – in der E-Mail beim Empfänger einfügen.`,
             { type: "info", autoHideDuration: 15000 },
           ),
+        undefined,
+        { kundeId: (kunde?.id as number) ?? null, anlass: "Brillenpass" },
       );
       if (ergebnis === "heruntergeladen") {
         notify(
@@ -131,11 +129,14 @@ export const BrillenpassButton = () => {
     }
   };
 
-  const sms = () => {
-    openExternalMessage(
-      buildExternalMessageUrl("sms", { to: handy, message: textNachricht }),
-    );
-  };
+  const sms = () =>
+    void sendeNachricht({
+      kanal: "sms",
+      an: handy,
+      text: textNachricht,
+      kundeId: (kunde?.id as number) ?? null,
+      anlass: "Brillenpass",
+    });
 
   const speichern = async () => {
     setLaeuft("bild");
@@ -185,19 +186,12 @@ export const BrillenpassButton = () => {
               maxWidth: 440,
             }}
           >
-            Per WhatsApp oder E-Mail geht der Pass als Bild mit den Werten als
-            Text; per SMS nur der Text.
+            Per E-Mail geht der Pass als Bild mit den Werten als Text; per SMS
+            nur der Text, gesendet über das iPhone, das mit diesem Mac verbunden
+            ist.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
-          <Button
-            startIcon={<WhatsAppIcon />}
-            disabled={laeuft !== null || !handy}
-            onClick={() => senden("whatsapp")}
-            sx={{ color: "#1da851" }}
-          >
-            {laeuft === "whatsapp" ? "Wird erstellt …" : "Per WhatsApp"}
-          </Button>
           <Button
             startIcon={<EmailIcon />}
             disabled={laeuft !== null || !email}
