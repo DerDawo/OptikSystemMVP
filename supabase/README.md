@@ -231,6 +231,10 @@ siehe unten.
 | alle drei, optional (siehe unten) | `DEV_ALLOWED_RECIPIENTS` | nein |
 | `begruendung-vorschlagen` (Claude API, siehe unten) | `ANTHROPIC_API_KEY` | ja |
 | `google-kalender` (Termin-Abgleich, siehe unten) | `GOOGLE_KALENDER_ICS_URL` | ja |
+| `whatsapp-agent` (WhatsApp-Assistent, siehe unten) | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | ja |
+| `whatsapp-agent` | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | ja |
+| `whatsapp-agent` | `ANTHROPIC_API_KEY` | ja |
+| `fundus-import` (Funduskamera DRSplus, siehe `tools/fundus-import/README.md`; Deploy mit `--no-verify-jwt`) | `FUNDUS_IMPORT_TOKEN` | ja (mind. 32 Zeichen) |
 
 Namen und Pflicht-Status sind direkt aus den `Deno.env.get(...)`-Aufrufen
 im jeweiligen `supabase/functions/*/index.ts` abgelesen - bei Änderungen an
@@ -442,6 +446,41 @@ truncate public.kunde, public.brille, public.glass, public.glastyp,
 Einzelne SF6-Kataloge lassen sich auch ohne Prisma als SQL erzeugen
 (`scripts/sf6_to_sql.py KATALOG.ZIP AUSGABE_VERZEICHNIS`) und im SQL Editor
 ausführen.
+
+## WhatsApp-Assistent (Edge Function `whatsapp-agent`)
+
+Eingehende WhatsApp-Nachrichten an den Firmen-Account erscheinen im Menü
+**WhatsApp**. Claude schreibt zu jeder Nachricht einen Antwortvorschlag.
+Öffnungszeiten und den Auftragsstatus (nur wenn die WhatsApp-Nummer genau zu
+einem Kunden passt) beantwortet der Assistent selbst, solange der Schalter
+auf der Seite an ist. Alles andere sendet ein Mitarbeiter mit einem Klick.
+Wissen und Öffnungszeiten kommen aus denselben Tabellen wie beim
+Telefon-Assistenten. Tabellen: `whatsapp_nachricht`, `whatsapp_einstellung`
+(Migration `20261206210000_whatsapp_assistent.sql`).
+
+**Einrichtung (je Projekt, zuerst Dev mit der Test-Nummer von Meta)**
+
+1. Meta-App mit dem Produkt WhatsApp (developers.facebook.com). Für die echte
+   Nummer, die weiter in der WhatsApp-Business-App laufen soll, die Nummer
+   per „Coexistence“ (Embedded Signup, Option „WhatsApp Business App
+   verbinden“) anbinden.
+2. Secrets setzen und bereitstellen:
+   ```sh
+   supabase secrets set --project-ref <ref> \
+     WHATSAPP_ACCESS_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... \
+     WHATSAPP_APP_SECRET=<App-Geheimnis> WHATSAPP_VERIFY_TOKEN=<frei gewählt> \
+     ANTHROPIC_API_KEY=...
+   supabase functions deploy whatsapp-agent --no-verify-jwt --project-ref <ref>
+   ```
+3. Meta-App → WhatsApp → Konfiguration → Webhook:
+   URL `https://<ref>.supabase.co/functions/v1/whatsapp-agent`, Verify-Token
+   wie `WHATSAPP_VERIFY_TOKEN`. Felder `messages` und (bei Coexistence)
+   `smb_message_echoes` abonnieren.
+
+Hinweise: Freier Text geht nur innerhalb von 24 Stunden nach der letzten
+Kundennachricht. Kundennachrichten gehen zur Antwort an die Claude-API;
+Meta und Anthropic gehören ins Verzeichnis der Verarbeitungstätigkeiten, und
+WhatsApp gehört in die Datenschutzerklärung.
 
 ## CI / automatisierte Umgebungen
 

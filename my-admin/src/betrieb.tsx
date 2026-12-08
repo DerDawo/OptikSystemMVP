@@ -54,6 +54,16 @@ export const BetriebEdit = () => (
           <TextInput source="Website" label="Website" />
         </FieldRow>
       </FormSection>
+      {/* Für die Karte "Bewertungsbitten" im Dashboard: Google-Unternehmens-
+          profil -> "Nach Rezensionen fragen" -> Link kopieren */}
+      <FormSection title="Google-Bewertungen">
+        <TextInput
+          source="GoogleBewertungsLink"
+          label="Google-Bewertungslink"
+          helperText='Im Google-Unternehmensprofil unter "Nach Rezensionen fragen" kopieren'
+          fullWidth
+        />
+      </FormSection>
       <FormSection title="Betriebs- und Steuernummern">
         <FieldRow>
           <TextInput source="Betriebsnummer" label="Betriebsnummer" />

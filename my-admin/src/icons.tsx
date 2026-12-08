@@ -96,9 +96,14 @@ export const DocumentIcon = lineIcon(
   "DocumentIcon",
 );
 export const PlusIcon = lineIcon("M12 5v14M5 12h14", "PlusIcon");
+export const MailIcon = lineIcon("M3 6h18v12H3zM3 7l9 6 9-6", "MailIcon");
 export const ClockIcon = lineIcon(
   "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   "ClockIcon",
+);
+export const PhoneIcon = lineIcon(
+  "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z",
+  "PhoneIcon",
 );
 export const CheckIcon = lineIcon("M5 12.5l4.5 4.5L19 7", "CheckIcon");
 export const EuroIcon = lineIcon(
@@ -110,3 +115,4 @@ export const UserPlusIcon = lineIcon(
   "UserPlusIcon",
 );
 export const ChevronDownIcon = lineIcon("M6 9l6 6 6-6", "ChevronDownIcon");
+export const ChatIcon = lineIcon("M4 5h16v11H9l-5 4zM8 9h8M8 12h5", "ChatIcon");

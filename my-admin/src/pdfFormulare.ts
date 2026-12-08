@@ -561,6 +561,27 @@ export const fuerPdfSchrift = (wert: string): string =>
     })
     .join("");
 
+/**
+ * Titel des ausgefüllten PDFs, z. B. "Bescheinigung Sehtest Fahrerlaubnis
+ * (Anlage 6 FeV) - Eichhorn, Michael - 25.11.2026". Der PDF-Viewer schlägt ihn
+ * beim Speichern als Dateinamen vor (statt des Titels der leeren Vorlage).
+ * Zeichen, die in Dateinamen nicht erlaubt sind, werden entfernt.
+ */
+export const pdfDateiTitel = (
+  vorlage: Pick<PdfVorlage, "titel">,
+  entities: DocumentMergeEntities,
+  heute: Date = new Date(),
+): string => {
+  const k = kunde(entities);
+  const name = [text(k.Nachname), text(k.Vorname)].filter(Boolean).join(", ");
+  return [vorlage.titel, name, dayjs(heute).format("DD.MM.YYYY")]
+    .filter(Boolean)
+    .join(" - ")
+    .replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
 // Lädt die Vorlage, setzt die Werte und gibt das weiterhin ausfüllbare PDF
 // zurück. pdf-lib wird erst hier geladen, damit es nicht im Haupt-Bundle liegt.
 export const fuellePdfVorlage = async (
@@ -571,6 +592,10 @@ export const fuellePdfVorlage = async (
   const { PDFCheckBox, PDFDocument, PDFDropdown, PDFTextField, StandardFonts } =
     await import("pdf-lib");
   const pdf = await PDFDocument.load(pdfBytes);
+  // Dateiname beim Speichern: Formular, Kunde und Datum
+  pdf.setTitle(pdfDateiTitel(vorlage, entities), {
+    showInWindowTitleBar: true,
+  });
   const form = pdf.getForm();
   const courier = vorlage.courier
     ? await pdf.embedFont(StandardFonts.Courier)

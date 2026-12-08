@@ -146,10 +146,11 @@ export const OpticaImportDialog = ({
         {schritt === "auswahl" && (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Typography>
-              Wählen Sie die PDFs einer oder mehrerer OPTICA-Abrechnungen aus –
-              am einfachsten den ganzen Ordner (z. B. „311600532_H 10“ oder den
-              Ordner „OPTICA ABRECHNUNG“ mit allen Monaten). Die App erkennt
-              Monat und Art jedes PDFs selbst. Bereits eingelesene Monate werden
+              Wählen Sie die PDFs oder ZIP-Dateien einer oder mehrerer
+              OPTICA-Abrechnungen aus – am einfachsten den ganzen Ordner (z. B.
+              „311600532_H 10“, „OPTICA ABRECHNUNG“ oder den Ordner „OPTICA“ des
+              automatischen Abrufs mit allen Monaten). Die App erkennt Monat und
+              Art jedes PDFs selbst. Bereits eingelesene Monate werden
               aktualisiert, Rezepte nicht doppelt angelegt.
             </Typography>
             <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
@@ -165,13 +166,13 @@ export const OpticaImportDialog = ({
                 startIcon={<FileIcon />}
                 onClick={() => dateiInput.current?.click()}
               >
-                Einzelne PDFs auswählen
+                PDFs oder ZIPs auswählen
               </Button>
             </Box>
             <input
               ref={dateiInput}
               type="file"
-              accept="application/pdf"
+              accept="application/pdf,.zip,application/zip"
               multiple
               hidden
               onChange={(e) => {

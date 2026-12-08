@@ -15,6 +15,7 @@ import {
   fuellePdfVorlage,
   fuerPdfSchrift,
   passeAnFeldlaenge,
+  pdfDateiTitel,
 } from "./pdfFormulare";
 
 const entities = {
@@ -270,6 +271,19 @@ describe("Führerschein-Bescheinigung (Anlage 6 FeV)", () => {
     expect(feldwert(pdf, "t2_ausweis")).toBeFalsy();
   });
 
+  it("schlägt beim Speichern Formular, Kundenname und Datum als Dateinamen vor", async () => {
+    const vorlage = PDF_VORLAGEN["Führerschein-Bescheinigung"];
+    const bytes = await fuellePdfVorlage(
+      vorlage,
+      lade(vorlage.datei),
+      entities,
+    );
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getTitle()).toMatch(
+      /^Bescheinigung Sehtest Fahrerlaubnis \(Anlage 6 FeV\) - Muster, Erika - \d{2}\.\d{2}\.\d{4}$/,
+    );
+  });
+
   it("übernimmt die Personalausweisnummer des Kunden", async () => {
     const vorlage = PDF_VORLAGEN["Führerschein-Bescheinigung"];
     const bytes = await fuellePdfVorlage(vorlage, lade(vorlage.datei), {
@@ -278,6 +292,19 @@ describe("Führerschein-Bescheinigung (Anlage 6 FeV)", () => {
     });
     const pdf = await PDFDocument.load(bytes);
     expect(feldwert(pdf, "t2_ausweis")).toBe("L01X00T47");
+  });
+});
+
+describe("pdfDateiTitel", () => {
+  it("Formular, Name und Datum", () => {
+    expect(
+      pdfDateiTitel({ titel: "Antrag" }, entities, new Date(2026, 10, 25)),
+    ).toBe("Antrag - Muster, Erika - 25.11.2026");
+  });
+  it("ohne Kunde nur Formular und Datum, ohne verbotene Zeichen", () => {
+    expect(
+      pdfDateiTitel({ titel: "Reparatur/HSC: A?" }, {}, new Date(2026, 0, 2)),
+    ).toBe("Reparatur HSC A - 02.01.2026");
   });
 });
 

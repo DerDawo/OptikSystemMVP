@@ -3,11 +3,18 @@ import {
   Button,
   Divider,
   FormControl,
+  MenuItem,
   TextField,
   Theme,
   useMediaQuery,
 } from "@mui/material";
-import { Title, useDataProvider, ListBase, Pagination } from "react-admin";
+import {
+  Title,
+  useDataProvider,
+  ListBase,
+  Pagination,
+  useListContext,
+} from "react-admin";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -36,6 +43,82 @@ const buildFilter = (filters: Record<string, string>) => {
   });
 
   return result;
+};
+
+// Sortierung der Trefferliste: zusätzlich zum Klick auf die Spaltenköpfe
+// eine sichtbare Auswahl (alphabetisch oder nach Zahlen).
+const SORTIERUNGEN: {
+  id: string;
+  name: string;
+  field: string;
+  order: "ASC" | "DESC";
+}[] = [
+  { id: "name-az", name: "Name A–Z", field: "Nachname", order: "ASC" },
+  { id: "name-za", name: "Name Z–A", field: "Nachname", order: "DESC" },
+  { id: "vorname-az", name: "Vorname A–Z", field: "Vorname", order: "ASC" },
+  { id: "ort-az", name: "Ort A–Z", field: "Stadt", order: "ASC" },
+  {
+    id: "id-auf",
+    name: "ID aufsteigend (1, 2, 3 …)",
+    field: "id",
+    order: "ASC",
+  },
+  {
+    id: "id-ab",
+    name: "ID absteigend (neueste zuerst)",
+    field: "id",
+    order: "DESC",
+  },
+  {
+    id: "nr-auf",
+    name: "Kundennummer aufsteigend",
+    field: "KundenNummer",
+    order: "ASC",
+  },
+  {
+    id: "nr-ab",
+    name: "Kundennummer absteigend",
+    field: "KundenNummer",
+    order: "DESC",
+  },
+  {
+    id: "aufnahme-neu",
+    name: "Aufnahmedatum (neueste zuerst)",
+    field: "Aufnahmedatum",
+    order: "DESC",
+  },
+  {
+    id: "geburt-alt",
+    name: "Geburtsdatum (älteste zuerst)",
+    field: "Geburtsdatum",
+    order: "ASC",
+  },
+];
+
+const SortierAuswahl = () => {
+  const { sort, setSort } = useListContext();
+  const aktuell =
+    SORTIERUNGEN.find((s) => s.field === sort?.field && s.order === sort?.order)
+      ?.id ?? "";
+  return (
+    <TextField
+      select
+      size="small"
+      label="Sortieren nach"
+      value={aktuell}
+      onChange={(e) => {
+        const s = SORTIERUNGEN.find((x) => x.id === e.target.value);
+        if (s) setSort({ field: s.field, order: s.order });
+      }}
+      sx={{ minWidth: 260, alignSelf: "flex-start", mb: 1 }}
+    >
+      {SORTIERUNGEN.map((s) => (
+        <MenuItem key={s.id} value={s.id}>
+          {s.name}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
 };
 
 type SearchFields = {
@@ -307,6 +390,7 @@ const CustomerSearch = () => {
             storeKey={false}
             queryOptions={{ enabled: hasSearched }}
           >
+            <SortierAuswahl />
             <KundenDataTable />
             {/* Ohne Pagination waren nur die ersten Treffer sichtbar */}
             <Pagination rowsPerPageOptions={[25, 50, 100]} />

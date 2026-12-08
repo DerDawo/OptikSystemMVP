@@ -35,12 +35,40 @@ export type GeleseneUnterlagen = {
 const fehlerText = (err: unknown) =>
   err instanceof Error ? `${err.name}: ${err.message}` : String(err);
 
-/** Ausgewählte PDFs lesen und nach Abrechnungsmonat zu Läufen bündeln. */
+/**
+ * ZIP-Dateien (z. B. aus dem MeinOptica-Abrechnungsarchiv oder dem automatischen
+ * Abruf) durch die enthaltenen PDFs ersetzen; andere Dateien bleiben unverändert.
+ */
+export const zipsAuspacken = async (dateien: File[]): Promise<File[]> => {
+  const ergebnis: File[] = [];
+  for (const datei of dateien) {
+    if (!/\.zip$/i.test(datei.name)) {
+      ergebnis.push(datei);
+      continue;
+    }
+    const { default: JSZip } = await import("jszip");
+    const zip = await JSZip.loadAsync(await datei.arrayBuffer());
+    for (const eintrag of Object.values(zip.files)) {
+      const name = eintrag.name.split("/").pop() ?? "";
+      if (eintrag.dir || !/\.pdf$/i.test(name) || name.startsWith("."))
+        continue;
+      ergebnis.push(
+        new File([await eintrag.async("blob")], name, {
+          type: "application/pdf",
+        }),
+      );
+    }
+  }
+  return ergebnis;
+};
+
+/** Ausgewählte PDFs (auch in ZIPs) lesen und nach Abrechnungsmonat zu Läufen bündeln. */
 export const liesUnterlagen = async (
-  dateien: File[],
+  auswahl: File[],
   fortschritt?: (fertig: number, gesamt: number) => void,
 ): Promise<GeleseneUnterlagen> => {
   const { pdfTextZeilen } = await import("./pdfText");
+  const dateien = await zipsAuspacken(auswahl);
   const pdfs = dateien.filter((d) => /\.pdf$/i.test(d.name));
   const dokumente: { doc: OpticaDokument; datei: File }[] = [];
   const uebersprungen = dateien

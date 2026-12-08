@@ -52,7 +52,7 @@ export const sendMessage = async (
 // functions.invoke meldet bei einem Fehlerstatus nur "Edge Function returned a
 // non-2xx status code". Die verständliche Meldung der Function steht im Body
 // ({ error: "..." }) der Antwort.
-const readFunctionError = async (error: {
+export const readFunctionError = async (error: {
   message: string;
   context?: unknown;
 }): Promise<string> => {
@@ -67,6 +67,22 @@ const readFunctionError = async (error: {
   }
   return error.message;
 };
+
+/**
+ * WhatsApp nur über die Geschäftsnummer (WhatsApp Business API, Edge
+ * Function send-whatsapp). Erst wenn sie eingerichtet ist
+ * (VITE_WHATSAPP_BUSINESS=true), erscheinen WhatsApp-Knöpfe. Über die
+ * WhatsApp-App bzw. WhatsApp Web wird nie gesendet: die wäre am Mac mit dem
+ * privaten Konto angemeldet.
+ */
+export const whatsappBusinessAktiv = (): boolean =>
+  import.meta.env.VITE_WHATSAPP_BUSINESS === "true";
+
+/** wa.me- oder WhatsApp-Web-Link (würde die private WhatsApp-App öffnen) */
+export const istWhatsappLink = (url: string): boolean =>
+  /^https?:\/\/(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com|(www\.)?whatsapp\.com)(\/|$)/i.test(
+    url.trim(),
+  ) || /^whatsapp:/i.test(url.trim());
 
 // Direktversand über die Edge Functions im Hintergrund statt Öffnen der
 // externen App. Wird erst aktiv, wenn die Functions deployt und die Secrets
@@ -220,6 +236,17 @@ export const whatsappWebUrl = (url: string): string | null => {
   return `https://web.whatsapp.com/send?phone=${treffer[1]}${text ? `&text=${text}` : ""}`;
 };
 
+// WhatsApp am PC über die installierte WhatsApp-App (whatsapp://): die App
+// hat nur ein Fenster und wechselt dort in den Chat. WhatsApp Web lässt sich
+// dagegen nicht wiederverwenden (es trennt sich vom öffnenden Fenster), so
+// dass jeder Klick ein weiteres Fenster öffnete.
+export const whatsappAppUrl = (url: string): string | null => {
+  const treffer = /^https:\/\/wa\.me\/(\d+)(?:\?text=(.*))?$/.exec(url);
+  if (!treffer) return null;
+  const text = treffer[2] ?? "";
+  return `whatsapp://send?phone=${treffer[1]}${text ? `&text=${text}` : ""}`;
+};
+
 // E-Mail am PC über Gmail im Browser statt des Mail-Programms (Outlook,
 // Apple Mail): Empfänger, Betreff und Text wie im mailto-Link. Liefert null
 // für andere Links.
@@ -244,12 +271,10 @@ export const istHandy = () =>
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
 /*
- * Öffnet die passende App. Bei WhatsApp kommt der Text zusätzlich in die
- * Zwischenablage: die installierte WhatsApp-Web-App öffnet zwar den Chat,
- * verwirft aber oft den mitgeschickten Text - dann reicht Strg+V. Am PC
- * nutzen WhatsApp und Gmail (E-Mails) immer denselben Browser-Tab, statt
- * jedes Mal einen neuen zu öffnen. Rückgabe: true, wenn es ein
- * WhatsApp-Link war. `vorab`: schon beim Klick geöffnetes, leeres Fenster;
+ * Öffnet die passende App (SMS, E-Mail). WhatsApp-Links werden nie
+ * geöffnet (siehe istWhatsappLink). Am PC nutzt Gmail (E-Mails) immer
+ * denselben Browser-Tab, statt jedes Mal einen neuen zu öffnen. Rückgabe:
+ * immer false (früher: true bei WhatsApp). `vorab`: schon beim Klick geöffnetes, leeres Fenster;
  * nach längerem Warten (PDF erstellen) blockiert der Browser sonst das
  * Öffnen.
  */
@@ -263,18 +288,13 @@ export const openExternalMessage = (
     vorab.opener = null;
     return vorab;
   };
-  const webUrl = whatsappWebUrl(url);
-  if (webUrl) {
-    const text = new URL(url).searchParams.get("text") ?? "";
-    if (text) navigator.clipboard?.writeText(text).catch(() => undefined);
-    if (istHandy()) {
-      window.open(url, "_blank", "noopener,noreferrer");
-    } else {
-      const fenster =
-        inVorab(webUrl) ?? window.open(webUrl, "unicorn-whatsapp");
-      if (fenster) fenster.opener = null;
-    }
-    return true;
+  // Nie die WhatsApp-App bzw. WhatsApp Web öffnen: dort wäre am Mac das
+  // private Konto angemeldet. WhatsApp geht nur über die Geschäftsnummer
+  // (sendeNachricht in nachrichtSenden.ts).
+  if (istWhatsappLink(url)) {
+    if (vorab && !vorab.closed) vorab.close();
+    console.warn("WhatsApp-Link blockiert (nur über die Geschäftsnummer)");
+    return false;
   }
 
   const gmail = istHandy() ? null : gmailUrl(url);

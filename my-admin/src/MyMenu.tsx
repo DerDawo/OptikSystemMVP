@@ -20,6 +20,7 @@ import {
   BookIcon,
   BuildingIcon,
   CalendarIcon,
+  ChatIcon,
   ChevronDownIcon,
   DashboardIcon,
   DocumentIcon,
@@ -29,6 +30,8 @@ import {
   LayersIcon,
   LensIcon,
   ListIcon,
+  PhoneIcon,
+  MailIcon,
   PrescriptionIcon,
   ReceiptIcon,
   SearchIcon,
@@ -38,6 +41,9 @@ import {
 import unicornLogo from "./assets/unicorn-weiss.png";
 import { useOffeneAnfragen } from "./OnlineAnfragenSeite";
 import { useOffeneKundenAppNachrichten } from "./KundenAppNachrichten";
+import { useOffeneTelefonAufgaben } from "./TelefonAssistentSeite";
+import { useOffeneWhatsApp } from "./WhatsAppSeite";
+import { useUngeleseneMails } from "./MailEingangSeite";
 import { useRolle } from "./rolle";
 import { useAbrechnungFreigabe } from "./AbrechnungSperre";
 
@@ -50,6 +56,44 @@ const OnlineAnfragenEintrag = () => {
       to="/online-anfragen"
       primaryText={offen ? `Online-Anfragen (${offen})` : "Online-Anfragen"}
       leftIcon={<CalendarIcon />}
+    />
+  );
+};
+
+// KI-Telefonassistent mit Anzahl offener Rückrufbitten und Fragen
+const TelefonAssistentEintrag = () => {
+  const offen = useOffeneTelefonAufgaben();
+  return (
+    <Menu.Item
+      to="/telefon-assistent"
+      primaryText={offen ? `Telefon-Assistent (${offen})` : "Telefon-Assistent"}
+      leftIcon={<PhoneIcon />}
+    />
+  );
+};
+
+// WhatsApp-Assistent mit Anzahl offener Kundennachrichten
+const WhatsAppEintrag = () => {
+  const offen = useOffeneWhatsApp();
+  return (
+    <Menu.Item
+      to="/whatsapp"
+      primaryText={offen ? `WhatsApp (${offen})` : "WhatsApp"}
+      leftIcon={<ChatIcon />}
+    />
+  );
+};
+
+// Mails an info@ mit Anzahl der ungelesenen
+const PosteingangEintrag = () => {
+  const ungelesen = useUngeleseneMails();
+  return (
+    <Menu.Item
+      to="/posteingang"
+      primaryText={
+        ungelesen ? `Posteingang info@ (${ungelesen})` : "Posteingang info@"
+      }
+      leftIcon={<MailIcon />}
     />
   );
 };
@@ -218,6 +262,9 @@ export const MyMenu = () => {
         leftIcon={<CalendarIcon />}
       />
       <OnlineAnfragenEintrag />
+      <TelefonAssistentEintrag />
+      <WhatsAppEintrag />
+      <PosteingangEintrag />
 
       <Section label="Kunden" />
       <Menu.Item to="/kunde" primaryText="Kunden" leftIcon={<UsersIcon />} />

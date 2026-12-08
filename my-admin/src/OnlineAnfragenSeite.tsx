@@ -25,13 +25,15 @@ import AddIcon from "@mui/icons-material/Add";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import EmailIcon from "@mui/icons-material/Email";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
+import { SMS_HINWEIS, sendeNachricht } from "./nachrichtSenden";
 import { supabase } from "./utils";
 import { KundenAppNachrichten } from "./KundenAppNachrichten";
 import { RECHNUNG_ABSENDER } from "./rechnungTemplate";
 import {
-  buildExternalMessageUrl,
   choosePhoneNumberForMessaging,
-  openExternalMessage,
+  isMobilePhoneNumber,
+  whatsappBusinessAktiv,
 } from "./messaging";
 import {
   absageText,
@@ -124,7 +126,8 @@ const datumZeit = (iso: string) =>
     timeStyle: "short",
   });
 
-// Bestätigung/Absage an den Kunden: E-Mail oder WhatsApp mit fertigem Text
+// Bestätigung/Absage an den Kunden: E-Mail oder SMS (WhatsApp nur über die
+// Geschäftsnummer) mit fertigem Text; wird im Kundenprotokoll gespeichert
 const NachrichtDialog = ({
   anfrage,
   text,
@@ -137,7 +140,9 @@ const NachrichtDialog = ({
   onClose: () => void;
 }) => {
   const [inhalt, setInhalt] = useState(text);
+  const notify = useNotify();
   const handy = choosePhoneNumberForMessaging([anfrage.telefon]);
+  const handyKanal = whatsappBusinessAktiv() ? "whatsapp" : "sms";
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>{titel}</DialogTitle>
@@ -156,32 +161,50 @@ const NachrichtDialog = ({
           startIcon={<EmailIcon />}
           disabled={!anfrage.email}
           onClick={() =>
-            openExternalMessage(
-              buildExternalMessageUrl("email", {
-                to: anfrage.email ?? "",
-                subject: `Ihr Termin bei ${RECHNUNG_ABSENDER.firma}`,
-                message: inhalt,
-              }),
-            )
+            void sendeNachricht({
+              kanal: "email",
+              an: anfrage.email ?? "",
+              betreff: `Ihr Termin bei ${RECHNUNG_ABSENDER.firma}`,
+              text: inhalt,
+              kundeId: anfrage.kunde_id ?? null,
+              anlass: "Online-Terminanfrage",
+            })
           }
         >
           Per E-Mail
         </Button>
-        <Button
-          startIcon={<WhatsAppIcon />}
-          disabled={!handy}
-          sx={{ color: "#1da851" }}
-          onClick={() =>
-            openExternalMessage(
-              buildExternalMessageUrl("whatsapp", {
-                to: handy,
-                message: inhalt,
-              }),
-            )
-          }
-        >
-          Per WhatsApp
-        </Button>
+        {/* Handy: WhatsApp nur über die Geschäftsnummer, sonst SMS */}
+        <Tooltip title={handyKanal === "sms" ? SMS_HINWEIS : ""}>
+          <span>
+            <Button
+              startIcon={
+                handyKanal === "whatsapp" ? (
+                  <WhatsAppIcon />
+                ) : (
+                  <SmsOutlinedIcon />
+                )
+              }
+              disabled={!handy || !isMobilePhoneNumber(handy)}
+              sx={handyKanal === "whatsapp" ? { color: "#1da851" } : undefined}
+              onClick={() =>
+                void sendeNachricht({
+                  kanal: handyKanal,
+                  an: handy,
+                  text: inhalt,
+                  kundeId: anfrage.kunde_id ?? null,
+                  anlass: "Online-Terminanfrage",
+                }).then((e) => {
+                  if (!e.ok)
+                    notify(e.fehler ?? "Nachricht nicht gesendet.", {
+                      type: "error",
+                    });
+                })
+              }
+            >
+              {handyKanal === "whatsapp" ? "Per WhatsApp" : "Per SMS"}
+            </Button>
+          </span>
+        </Tooltip>
         <Box sx={{ flex: 1 }} />
         <Button onClick={onClose}>Fertig</Button>
       </DialogActions>

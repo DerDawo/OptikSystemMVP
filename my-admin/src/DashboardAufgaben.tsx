@@ -11,6 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
 import dayjs from "dayjs";
 import { tokensFor } from "./designTokens";
 import {
@@ -23,13 +24,16 @@ import {
   zuletztBenutzt,
 } from "./aufgabenRegeln";
 import {
-  buildExternalMessageUrl,
   choosePhoneNumberForMessaging,
-  openExternalMessage,
+  isMobilePhoneNumber,
+  whatsappBusinessAktiv,
 } from "./messaging";
+import { SMS_HINWEIS, sendeNachricht } from "./nachrichtSenden";
 import { RECHNUNG_ABSENDER } from "./rechnungTemplate";
 import { ErinnerungenKarte } from "./ErinnerungenKarte";
+import { PosteingangKarte } from "./PosteingangKarte";
 import { SchuldnerlisteKarte } from "./SchuldnerlisteKarte";
+import { BewertungsbittenKarte } from "./BewertungsbittenKarte";
 
 /*
  * "Heute zu tun" im Dashboard: Listen aus den Daten der Kartei
@@ -87,6 +91,8 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
   const navigate = useNavigate();
   const notify = useNotify();
   const firma = RECHNUNG_ABSENDER.firma;
+  // WhatsApp nur über die Geschäftsnummer, sonst SMS
+  const kanal = whatsappBusinessAktiv() ? "whatsapp" : "sms";
   return (
     <Card
       component="section"
@@ -193,26 +199,45 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
                     {zeile.detail}
                   </Typography>
                 </ButtonBase>
-                {zeile.nachricht && nummer && (
-                  <Tooltip title="Nachricht per WhatsApp">
+                {zeile.nachricht && nummer && isMobilePhoneNumber(nummer) && (
+                  <Tooltip
+                    title={
+                      kanal === "whatsapp"
+                        ? "Nachricht per WhatsApp (Geschäftsnummer)"
+                        : `Nachricht per SMS – ${SMS_HINWEIS}`
+                    }
+                  >
                     <IconButton
                       size="small"
-                      aria-label={`WhatsApp an ${kundeName(zeile.kunde)}`}
+                      aria-label={`${kanal === "whatsapp" ? "WhatsApp" : "SMS"} an ${kundeName(zeile.kunde)}`}
                       onClick={() => {
-                        openExternalMessage(
-                          buildExternalMessageUrl("whatsapp", {
-                            to: nummer,
-                            message: zeile.nachricht!(zeile.kunde, firma),
-                          }),
-                        );
-                        notify(
-                          "WhatsApp geöffnet. Der Text ist auch kopiert – ist das Eingabefeld leer, Strg+V drücken.",
-                          { type: "info", autoHideDuration: 15000 },
+                        void sendeNachricht({
+                          kanal,
+                          an: nummer,
+                          text: zeile.nachricht!(zeile.kunde, firma),
+                          kundeId: zeile.kunde?.id ?? null,
+                          anlass: liste.titel,
+                        }).then((e) =>
+                          notify(
+                            e.ok
+                              ? kanal === "whatsapp"
+                                ? "WhatsApp über die Geschäftsnummer gesendet."
+                                : "SMS-App wurde mit der Nachricht geöffnet."
+                              : (e.fehler ?? "Nachricht nicht gesendet."),
+                            { type: e.ok ? "info" : "error" },
+                          ),
                         );
                       }}
-                      sx={{ color: "#1da851" }}
+                      sx={{
+                        color:
+                          kanal === "whatsapp" ? "#1da851" : "primary.main",
+                      }}
                     >
-                      <WhatsAppIcon fontSize="small" />
+                      {kanal === "whatsapp" ? (
+                        <WhatsAppIcon fontSize="small" />
+                      ) : (
+                        <SmsOutlinedIcon fontSize="small" />
+                      )}
                     </IconButton>
                   </Tooltip>
                 )}
@@ -228,8 +253,8 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
 const ZULETZT_TITEL = "Zuletzt angelegt oder angesehen";
 const UEBERFAELLIG_TITEL = "Überfällige Aufträge";
 // Karten, die im oberen Kartenbereich (obenSlot) statt in "Heute zu tun" stehen,
-// in dieser Reihenfolge: "Zuletzt angelegt oder angesehen" steht gleich neben
-// den Erinnerungen, danach die überfälligen Aufträge.
+// in dieser Reihenfolge nach den Erinnerungen und dem Posteingang info@:
+// "Zuletzt angelegt oder angesehen", danach die überfälligen Aufträge.
 const OBEN_TITEL = [ZULETZT_TITEL, UEBERFAELLIG_TITEL];
 
 // obenSlot: Erinnerungen, Überfällige Aufträge und "Zuletzt angelegt oder
@@ -447,10 +472,19 @@ export const DashboardAufgaben = ({
       >
         <Box ref={untenRef} sx={{ display: "contents" }} />
         {obenSlot === undefined ? (
-          <ErinnerungenKarte stand={stand} />
+          <>
+            <ErinnerungenKarte stand={stand} />
+            <PosteingangKarte stand={stand} />
+          </>
         ) : (
           obenSlot &&
-          createPortal(<ErinnerungenKarte stand={stand} />, obenSlot)
+          createPortal(
+            <>
+              <ErinnerungenKarte stand={stand} />
+              <PosteingangKarte stand={stand} />
+            </>,
+            obenSlot,
+          )
         )}
         {[...listen]
           .sort((a, b) => {
@@ -467,6 +501,7 @@ export const DashboardAufgaben = ({
             return obenSlot ? createPortal(karte, obenSlot) : null;
           })}
         <SchuldnerlisteKarte />
+        <BewertungsbittenKarte stand={stand} />
       </Box>
     </Box>
   );
