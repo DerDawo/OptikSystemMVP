@@ -465,20 +465,26 @@ const DashboardInhalt = ({ statistik }: { statistik: boolean }) => {
           },
         }),
         // Unbezahlte Aufträge mit offenem Restbetrag (Restbetrag wird in der
-        // Datenbank aus Summe - Anzahlung - KK-Anteil berechnet)
-        dataProvider.getList("brille", {
-          pagination: { page: 1, perPage: 500 },
-          sort: { field: "Datum", order: "ASC" },
-          filter: {
-            "Zahlungsstatus@in": `(${UNBEZAHLT.map((s) => `"${s}"`).join(",")})`,
-            "Restbetrag@gt": 0,
-          },
-        }),
-        dataProvider.getList("brille_hat_zusatzleistungen", {
-          pagination: { page: 1, perPage: 1000 },
-          sort: { field: "id", order: "ASC" },
-          filter: {},
-        }),
+        // Datenbank aus Summe - Anzahlung - KK-Anteil berechnet). Schuldner
+        // und Top-Zusatzleistungen zeigt nur die Seite "Statistiken"; die
+        // Startseite lädt sie nicht (spart zwei große Abfragen).
+        statistik
+          ? dataProvider.getList("brille", {
+              pagination: { page: 1, perPage: 500 },
+              sort: { field: "Datum", order: "ASC" },
+              filter: {
+                "Zahlungsstatus@in": `(${UNBEZAHLT.map((s) => `"${s}"`).join(",")})`,
+                "Restbetrag@gt": 0,
+              },
+            })
+          : Promise.resolve({ data: [] as BrilleRow[], total: 0 }),
+        statistik
+          ? dataProvider.getList("brille_hat_zusatzleistungen", {
+              pagination: { page: 1, perPage: 1000 },
+              sort: { field: "id", order: "ASC" },
+              filter: {},
+            })
+          : Promise.resolve({ data: [], total: 0 }),
       ]);
 
       const brilleRows = brilleRecentRes.data as BrilleRow[];
@@ -610,7 +616,7 @@ const DashboardInhalt = ({ statistik }: { statistik: boolean }) => {
     } finally {
       setLoading(false);
     }
-  }, [dataProvider]);
+  }, [dataProvider, statistik]);
 
   useEffect(() => {
     loadDashboard();
