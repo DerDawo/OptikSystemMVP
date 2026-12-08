@@ -93,7 +93,7 @@ describe("Mahnung: Platzhalter", () => {
       dayjs().add(14, "day").format("DD.MM.YYYY"),
     );
     expect(werte["betrieb.name"]).toBe("Augenoptik Ulm");
-    expect(werte["betrieb.kontakt"]).toContain("info@augenoptik-ulm.de");
+    expect(werte["betrieb.kontakt"]).toContain("service@augenoptik-ulm.de");
     expect(werte["betrieb.bank"]).toContain("IBAN DE11");
     expect(werte["kunde.briefanrede"]).toBe("Sehr geehrte Frau Muster");
   });

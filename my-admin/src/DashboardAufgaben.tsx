@@ -253,7 +253,7 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
 const ZULETZT_TITEL = "Zuletzt angelegt oder angesehen";
 const UEBERFAELLIG_TITEL = "Überfällige Aufträge";
 // Karten, die im oberen Kartenbereich (obenSlot) statt in "Heute zu tun" stehen,
-// in dieser Reihenfolge nach den Erinnerungen und dem Posteingang info@:
+// in dieser Reihenfolge nach den Erinnerungen und dem Posteingang:
 // "Zuletzt angelegt oder angesehen", danach die überfälligen Aufträge.
 const OBEN_TITEL = [ZULETZT_TITEL, UEBERFAELLIG_TITEL];
 

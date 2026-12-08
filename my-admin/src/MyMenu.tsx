@@ -84,15 +84,13 @@ const WhatsAppEintrag = () => {
   );
 };
 
-// Mails an info@ mit Anzahl der ungelesenen
+// Mails an service@/info@ mit Anzahl der ungelesenen
 const PosteingangEintrag = () => {
   const ungelesen = useUngeleseneMails();
   return (
     <Menu.Item
       to="/posteingang"
-      primaryText={
-        ungelesen ? `Posteingang info@ (${ungelesen})` : "Posteingang info@"
-      }
+      primaryText={ungelesen ? `Posteingang (${ungelesen})` : "Posteingang"}
       leftIcon={<MailIcon />}
     />
   );

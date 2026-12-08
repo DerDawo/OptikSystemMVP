@@ -35,7 +35,7 @@ export const STANDARD_ABSENDER = {
   ort: "Gera",
   telefon: "0365 - 710 35 70",
   fax: "0365 - 20 41 65 75",
-  email: "info@augenoptik-ulm.de",
+  email: "service@augenoptik-ulm.de",
   web: "www.augenoptik-ulm.de",
   ik: "311600532",
   ustId: "DE299317258",
