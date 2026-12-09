@@ -40,6 +40,11 @@ describe("Antrag Arbeitsschutzbrille", () => {
     expect(html).not.toContain('class="stempel"');
   });
 
+  it("hat keine Fußzeile", () => {
+    expect(html).not.toContain("Bankverbindung");
+    expect(html).not.toContain('class="fusszeile"');
+  });
+
   it("Vorschau ist bearbeitbar", () => {
     expect(
       buildAntragArbeitsschutzbrillePreviewHtml({ entities, bilder: {} }),
