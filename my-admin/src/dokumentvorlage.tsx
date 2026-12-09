@@ -83,6 +83,10 @@ export const DOKUMENTVORLAGE_KATEGORIEN = [
     name: "Rechnung Bildschirmarbeitsplatzbrille",
   },
   { id: "Rechnung Arbeitsschutzbrille", name: "Rechnung Arbeitsschutzbrille" },
+  {
+    id: "Antrag Arbeitsschutzbrille",
+    name: "Antrag Arbeitsschutzbrille (Arbeitgeber)",
+  },
 ];
 
 const PLATZHALTER_HINWEIS =

@@ -146,6 +146,10 @@ import {
   buildJobcenterBildschirmbrillePrintHtml,
 } from "./jobcenterBildschirmbrilleTemplate";
 import {
+  buildAntragArbeitsschutzbrillePreviewHtml,
+  buildAntragArbeitsschutzbrillePrintHtml,
+} from "./antragArbeitsschutzbrilleTemplate";
+import {
   buildMahnungPreviewHtml,
   buildMahnungPrintHtml,
 } from "./mahnungTemplate";
@@ -445,6 +449,14 @@ const LAYOUTS: Record<string, Layout> = {
     title: "Antrag-Jobcenter-Vorschau",
     preview: buildJobcenterBildschirmbrillePreviewHtml,
     print: buildJobcenterBildschirmbrillePrintHtml,
+  },
+  // Antrag an den Arbeitgeber auf Kostenübernahme einer Arbeitsschutzbrille
+  // (Stempel und Unterschrift aus den Einstellungen)
+  "Antrag Arbeitsschutzbrille": {
+    ausVorschau: true,
+    title: "Antrag-Arbeitsschutzbrille-Vorschau",
+    preview: buildAntragArbeitsschutzbrillePreviewHtml,
+    print: buildAntragArbeitsschutzbrillePrintHtml,
   },
   // Bescheinigung nach Anlage 6 Nr. 2.1 FeV (Lkw/Bus): Teil 1 für den
   // Betrieb, Teil 2 für die Fahrerlaubnisbehörde, Grenzwerte in der Vorschau
