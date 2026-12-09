@@ -9,12 +9,7 @@
 // Einstellungen (nicht aus dem Repo).
 import dayjs from "dayjs";
 import type { DocumentMergeEntities } from "./documentTemplateEngine";
-import {
-  BELEG_STYLES,
-  briefkopfHtml,
-  escapeHtml,
-  formatEuro,
-} from "./rechnungTemplate";
+import { BELEG_STYLES, briefkopfHtml, escapeHtml } from "./rechnungTemplate";
 import {
   type BetriebBilder,
   betriebBilder,
@@ -24,7 +19,8 @@ import { text } from "./werkstattauftragTemplate";
 import { arbeitgeberGlasZeile } from "./arbeitgeberRechnungTemplate";
 import { KAESTCHEN_STYLES, kaestchen } from "./formularVorschlaege";
 
-export const ANTRAG_ARBEITSSCHUTZBRILLE_KATEGORIE = "Antrag Arbeitsschutzbrille";
+export const ANTRAG_ARBEITSSCHUTZBRILLE_KATEGORIE =
+  "Antrag Arbeitsschutzbrille";
 
 export type AntragArbeitsschutzbrilleDaten = {
   entities: DocumentMergeEntities;
@@ -57,12 +53,10 @@ export const buildAntragArbeitsschutzbrilleBodyHtml = ({
   bilder = betriebBilder(),
 }: AntragArbeitsschutzbrilleDaten): string => {
   const k: Record<string, unknown> = entities.kunde ?? {};
-  const brille: Record<string, unknown> = entities.brille ?? {};
   const mitarbeiter = [k.Vorname, k.Nachname]
     .map(text)
     .filter(Boolean)
     .join(" ");
-  const summe = Number(brille.Summe) || 0;
   const heute = dayjs();
   const stempel = bildUrl(bilder.stempel);
   const unterschrift = bildUrl(bilder.unterschrift);
@@ -100,9 +94,6 @@ export const buildAntragArbeitsschutzbrilleBodyHtml = ({
       <span class="auswahl">${kaestchen(false, "box")} Schutzbrille mit Sehstärke, Seitenschutz</span>
       <span class="auswahl">${kaestchen(false, "box")} Sonstiges: ${eingabe("", "Bemerkung")}</span>
     </div>
-    <div class="feld"><span class="label">Voraussichtliche Kosten (inkl. MwSt.):</span>${eingabe(summe > 0 ? formatEuro(summe) : "", "Betrag", "wert")}</div>
-    <p>Wir bitten um schriftliche Bestätigung der Kostenübernahme. Nach Lieferung erhalten Sie die Rechnung.</p>
-    <p>Mit freundlichen Grüßen</p>
     <div class="stempelblock">${
       stempel ? `<img class="stempel" src="${stempel}" alt="" />` : ""
     }${
