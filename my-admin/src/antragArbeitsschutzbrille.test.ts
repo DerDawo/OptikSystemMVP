@@ -17,7 +17,10 @@ const entities = {
 } as never;
 
 describe("Antrag Arbeitsschutzbrille", () => {
-  const html = buildAntragArbeitsschutzbrillePrintHtml({ entities, bilder: {} });
+  const html = buildAntragArbeitsschutzbrillePrintHtml({
+    entities,
+    bilder: {},
+  });
 
   it("übernimmt Mitarbeiter, Arbeitgeber und Gläserwerte", () => {
     expect(html).toContain("Dirk Gottschalk");
@@ -38,6 +41,12 @@ describe("Antrag Arbeitsschutzbrille", () => {
     });
     expect(mit).toContain(`class="stempel" src="${png}"`);
     expect(html).not.toContain('class="stempel"');
+  });
+
+  it("hat keinen Schlusstext und keine Kosten", () => {
+    expect(html).not.toContain("Voraussichtliche Kosten");
+    expect(html).not.toContain("Mit freundlichen Grüßen");
+    expect(html).not.toContain("Bestätigung der Kostenübernahme");
   });
 
   it("hat keine Fußzeile", () => {
