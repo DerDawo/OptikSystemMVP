@@ -6,6 +6,7 @@ export const BRILLENARTEN = [
   "Fernbrille",
   "Lesebrille",
   "Bildschirmarbeitsplatzbrille",
+  "Arbeitsschutzbrille",
   "Autofahrbrille",
   "Bifokalbrille",
   "Gleitsichtbrille",
