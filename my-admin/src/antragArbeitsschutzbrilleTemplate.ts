@@ -14,7 +14,6 @@ import {
   briefkopfHtml,
   escapeHtml,
   formatEuro,
-  fusszeileHtml,
 } from "./rechnungTemplate";
 import {
   type BetriebBilder,
@@ -113,7 +112,6 @@ export const buildAntragArbeitsschutzbrilleBodyHtml = ({
     }</div>
    </div>
   </div>
-  ${fusszeileHtml(false)}
 </div>`;
 };
 
