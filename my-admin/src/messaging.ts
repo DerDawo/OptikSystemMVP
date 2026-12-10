@@ -76,7 +76,7 @@ export const readFunctionError = async (error: {
  * privaten Konto angemeldet.
  */
 export const whatsappCloudAktiv = (): boolean =>
-  import.meta.env.VITE_WHATSAPP_BUSINESS === "true";
+  import.meta.env.VITE_WHATSAPP_CLOUD_API === "true";
 
 /** Windows-PC (Laden-PC): dort ist die Business-WhatsApp-App angemeldet */
 export const istLadenPc = (): boolean =>

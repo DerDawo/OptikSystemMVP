@@ -78,7 +78,7 @@ describe("nie das private WhatsApp", () => {
   });
 
   it("WhatsApp mit Geschäftsnummer: über die Business API, protokolliert", async () => {
-    vi.stubEnv("VITE_WHATSAPP_BUSINESS", "true");
+    vi.stubEnv("VITE_WHATSAPP_CLOUD_API", "true");
     const { open } = umgebung();
     invoke.mockResolvedValue({ error: null });
     const e = await sendeNachricht({
