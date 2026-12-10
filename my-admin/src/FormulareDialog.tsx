@@ -1243,15 +1243,17 @@ const FormulareDialog = ({
         },
       );
       if (ergebnis !== "abgebrochen") kvMerken();
+      const schliessen = ergebnis !== "abgebrochen";
       if (ergebnis === "heruntergeladen") setVersandDatei(datei);
       if (ergebnis === "heruntergeladen") {
         notify(
           kanal === "email"
-            ? `PDF „${datei.name}“ im Ordner „Downloads“ gespeichert und Gmail geöffnet – bitte das PDF in die E-Mail ziehen. Fehlt die Datei (Chrome blockiert Downloads), hier auf „PDF speichern“ klicken.`
+            ? `PDF „${datei.name}“ im Ordner „Downloads“ gespeichert und Gmail geöffnet – bitte das PDF in die E-Mail ziehen.`
             : `PDF „${datei.name}“ im Ordner „Downloads“ gespeichert und WhatsApp-Chat des Kunden geöffnet – bitte das PDF in den Chat ziehen.`,
           { type: "info", autoHideDuration: 15000 },
         );
       }
+      if (schliessen) onClose();
     } catch {
       vorab?.close();
       notify("PDF konnte nicht erstellt werden.", { type: "error" });
@@ -1283,6 +1285,7 @@ const FormulareDialog = ({
     autoPrint: boolean,
     successMessage: string,
     blockedMessage: string,
+    schliessen = false,
   ) => {
     if (!selectedVorlage) {
       return;
@@ -1304,12 +1307,14 @@ const FormulareDialog = ({
             : blockedMessage,
         { type: opened ? "success" : "warning" },
       );
+      if (opened && schliessen) onClose();
       return;
     }
     const opened = druckfensterOeffnen(druckHtml(), autoPrint);
     notify(opened ? successMessage : blockedMessage, {
       type: opened ? "success" : "warning",
     });
+    if (opened && schliessen) onClose();
   };
 
   if (direkt) {
@@ -1541,6 +1546,7 @@ const FormulareDialog = ({
                       true,
                       "Druckdialog geöffnet.",
                       "Dokument konnte nicht gedruckt werden (Pop-up blockiert?).",
+                      true,
                     ),
                   aus: !selectedVorlage,
                 },
@@ -1822,6 +1828,7 @@ const FormulareDialog = ({
                     true,
                     "Druckdialog geöffnet.",
                     "Dokument konnte nicht gedruckt werden (Pop-up blockiert?).",
+                    true,
                   )
                 }
               >
