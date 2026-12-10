@@ -75,8 +75,23 @@ export const readFunctionError = async (error: {
  * WhatsApp-App bzw. WhatsApp Web wird nie gesendet: die wäre am Mac mit dem
  * privaten Konto angemeldet.
  */
-export const whatsappBusinessAktiv = (): boolean =>
+export const whatsappCloudAktiv = (): boolean =>
   import.meta.env.VITE_WHATSAPP_BUSINESS === "true";
+
+/** Windows-PC (Laden-PC): dort ist die Business-WhatsApp-App angemeldet */
+export const istLadenPc = (): boolean =>
+  typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
+
+/**
+ * Übergangslösung ohne Meta-Anmeldung: am Laden-PC öffnet Unicorn die
+ * WhatsApp-App mit fertigem Text, gesendet wird dort von Hand. Am Mac bleibt
+ * WhatsApp gesperrt (privates Konto).
+ */
+export const whatsappLinkAktiv = (): boolean =>
+  !whatsappCloudAktiv() && istLadenPc() && !istHandy();
+
+export const whatsappBusinessAktiv = (): boolean =>
+  whatsappCloudAktiv() || whatsappLinkAktiv();
 
 /** wa.me- oder WhatsApp-Web-Link (würde die private WhatsApp-App öffnen) */
 export const istWhatsappLink = (url: string): boolean =>
@@ -291,6 +306,11 @@ export const openExternalMessage = (
   // Nie die WhatsApp-App bzw. WhatsApp Web öffnen: dort wäre am Mac das
   // private Konto angemeldet. WhatsApp geht nur über die Geschäftsnummer
   // (sendeNachricht in nachrichtSenden.ts).
+  if (istWhatsappLink(url) && whatsappLinkAktiv()) {
+    if (vorab && !vorab.closed) vorab.close();
+    window.location.href = whatsappAppUrl(url) ?? url;
+    return false;
+  }
   if (istWhatsappLink(url)) {
     if (vorab && !vorab.closed) vorab.close();
     console.warn("WhatsApp-Link blockiert (nur über die Geschäftsnummer)");
