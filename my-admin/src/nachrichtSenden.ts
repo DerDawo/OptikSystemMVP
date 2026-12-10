@@ -17,6 +17,8 @@ import {
   openExternalMessage,
   sendMessage,
   whatsappBusinessAktiv,
+  whatsappCloudAktiv,
+  whatsappLinkAktiv,
 } from "./messaging";
 
 export type NachrichtStatus =
@@ -92,6 +94,15 @@ export const sendeNachricht = async (
   a: NachrichtAuftrag,
 ): Promise<NachrichtErgebnis> => {
   if (a.kanal === "whatsapp") {
+    if (!whatsappCloudAktiv() && whatsappLinkAktiv()) {
+      // Übergangslösung: WhatsApp-App am Laden-PC mit fertigem Text öffnen
+      openExternalMessage(
+        buildExternalMessageUrl("whatsapp", { to: a.an, message: a.text }),
+        a.vorab,
+      );
+      void protokolliereNachricht(a, "an_app_uebergeben");
+      return { ok: true, status: "an_app_uebergeben" };
+    }
     if (a.vorab && !a.vorab.closed) a.vorab.close();
     if (!whatsappBusinessAktiv()) {
       return {
