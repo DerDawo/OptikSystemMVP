@@ -18,7 +18,12 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { useDataProvider, RecordContextProvider, Title } from "react-admin";
+import {
+  useDataProvider,
+  useNotify,
+  RecordContextProvider,
+  Title,
+} from "react-admin";
 import { useNavigate } from "react-router-dom";
 import {
   Alert,
@@ -28,10 +33,12 @@ import {
   Card,
   CircularProgress,
   IconButton,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { alpha, type Theme } from "@mui/material/styles";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import dayjs from "dayjs";
 import { CurrencyField } from "./CurrencyField";
 import { DashboardAufgaben } from "./DashboardAufgaben";
@@ -50,6 +57,7 @@ type BrilleRow = {
   Restbetrag?: number | null;
   Mahnstufe?: number | null;
   Zahlungsstatus?: string | null;
+  StartseiteAusgeblendet?: string | null;
 };
 
 // Zahlungsstatus, bei denen noch Geld vom Kunden aussteht (ohne
@@ -404,11 +412,46 @@ const DashboardInhalt = ({ statistik }: { statistik: boolean }) => {
   const dataProvider = useDataProvider();
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const notify = useNotify();
   const [loading, setLoading] = useState(true);
   const [obenSlot, setObenSlot] = useState<HTMLElement | null>(null);
   const [untenSlot, setUntenSlot] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  // Abholbereite Brille aus der Liste nehmen: sofort weg, bei Fehler neu laden
+  const abholbereitAusblenden = async (
+    row: BrilleRow & { kundeName: string },
+  ) => {
+    setStats((alt) =>
+      alt
+        ? {
+            ...alt,
+            abholbereit: {
+              rows: alt.abholbereit.rows.filter((r) => r.id !== row.id),
+              total: Math.max(0, alt.abholbereit.total - 1),
+            },
+          }
+        : alt,
+    );
+    try {
+      await dataProvider.update("brille", {
+        id: row.id,
+        data: { StartseiteAusgeblendet: dayjs().format("YYYY-MM-DD") },
+        previousData: row,
+      });
+      notify(`${row.kundeName} aus der Liste genommen.`, {
+        type: "success",
+        undoable: false,
+      });
+    } catch (err) {
+      console.error(err);
+      notify("Auftrag konnte nicht aus der Liste genommen werden.", {
+        type: "error",
+      });
+      void loadDashboard();
+    }
+  };
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -504,7 +547,9 @@ const DashboardInhalt = ({ statistik }: { statistik: boolean }) => {
       );
 
       const abholbereitAll = brilleRows.filter(
-        (row) => getBrilleOrderStatus(row).key === "bereit",
+        (row) =>
+          getBrilleOrderStatus(row).key === "bereit" &&
+          !row.StartseiteAusgeblendet,
       );
       const abholbereitRows = [...abholbereitAll]
         .sort((a, b) =>
@@ -779,72 +824,95 @@ const DashboardInhalt = ({ statistik }: { statistik: boolean }) => {
                         >
                           {stats.abholbereit.rows.map((row) => (
                             <RecordContextProvider key={row.id} value={row}>
-                              <ButtonBase
-                                onClick={() =>
-                                  navigate(`/brille/${row.id}/show`)
-                                }
-                                sx={(theme) => ({
-                                  ...listRowSx(theme),
-                                  flexWrap: "wrap",
-                                })}
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 0.5,
+                                }}
                               >
-                                <Box
-                                  aria-hidden="true"
+                                <ButtonBase
+                                  onClick={() =>
+                                    navigate(`/brille/${row.id}/show`)
+                                  }
                                   sx={(theme) => ({
-                                    flex: "none",
-                                    width: 34,
-                                    height: 34,
-                                    borderRadius: "50%",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    fontSize: 12,
-                                    fontWeight: 700,
-                                    backgroundColor: toneColors(
-                                      theme,
-                                      "success",
-                                    ).bg,
-                                    color: toneColors(theme, "success").fg,
+                                    ...listRowSx(theme),
+                                    flexWrap: "wrap",
                                   })}
                                 >
-                                  {initialen(row.kundeName)}
-                                </Box>
-                                <Box sx={{ flex: "1 1 160px", minWidth: 0 }}>
-                                  <Typography
-                                    noWrap
-                                    sx={{ fontWeight: 600, fontSize: 14 }}
+                                  <Box
+                                    aria-hidden="true"
+                                    sx={(theme) => ({
+                                      flex: "none",
+                                      width: 34,
+                                      height: 34,
+                                      borderRadius: "50%",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      fontSize: 12,
+                                      fontWeight: 700,
+                                      backgroundColor: toneColors(
+                                        theme,
+                                        "success",
+                                      ).bg,
+                                      color: toneColors(theme, "success").fg,
+                                    })}
                                   >
-                                    {row.kundeName}
-                                  </Typography>
-                                  <Typography
-                                    noWrap
+                                    {initialen(row.kundeName)}
+                                  </Box>
+                                  <Box sx={{ flex: "1 1 160px", minWidth: 0 }}>
+                                    <Typography
+                                      noWrap
+                                      sx={{ fontWeight: 600, fontSize: 14 }}
+                                    >
+                                      {row.kundeName}
+                                    </Typography>
+                                    <Typography
+                                      noWrap
+                                      sx={{
+                                        fontSize: 12.5,
+                                        color: (theme) =>
+                                          tokensFor(theme).text3,
+                                      }}
+                                    >
+                                      {row.Fertig
+                                        ? `fertig seit ${dayjs(row.Fertig).format("DD.MM.YYYY")}`
+                                        : `Abholung: ${
+                                            row.Abholung
+                                              ? dayjs(row.Abholung).format(
+                                                  "DD.MM.YYYY",
+                                                )
+                                              : "—"
+                                          }`}
+                                    </Typography>
+                                  </Box>
+                                  <BrilleStatusChip record={row} />
+                                  <Box
                                     sx={{
-                                      fontSize: 12.5,
+                                      minWidth: 90,
+                                      textAlign: "right",
+                                      fontVariantNumeric: "tabular-nums",
+                                    }}
+                                  >
+                                    <CurrencyField source="Restbetrag" />
+                                  </Box>
+                                </ButtonBase>
+                                <Tooltip title="Aus der Liste nehmen (Auftrag bleibt erhalten)">
+                                  <IconButton
+                                    size="small"
+                                    aria-label={`${row.kundeName} aus der Liste nehmen`}
+                                    onClick={() =>
+                                      void abholbereitAusblenden(row)
+                                    }
+                                    sx={{
                                       color: (theme) => tokensFor(theme).text3,
                                     }}
                                   >
-                                    {row.Fertig
-                                      ? `fertig seit ${dayjs(row.Fertig).format("DD.MM.YYYY")}`
-                                      : `Abholung: ${
-                                          row.Abholung
-                                            ? dayjs(row.Abholung).format(
-                                                "DD.MM.YYYY",
-                                              )
-                                            : "—"
-                                        }`}
-                                  </Typography>
-                                </Box>
-                                <BrilleStatusChip record={row} />
-                                <Box
-                                  sx={{
-                                    minWidth: 90,
-                                    textAlign: "right",
-                                    fontVariantNumeric: "tabular-nums",
-                                  }}
-                                >
-                                  <CurrencyField source="Restbetrag" />
-                                </Box>
-                              </ButtonBase>
+                                    <DeleteOutlineIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              </Box>
                             </RecordContextProvider>
                           ))}
                           {stats.abholbereit.total >
