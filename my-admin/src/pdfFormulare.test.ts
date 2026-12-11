@@ -406,3 +406,24 @@ describe("Stempel und Unterschrift aus den Einstellungen", () => {
     }
   });
 });
+
+describe("Unfallanzeige Schüler (DGUV U 1004)", () => {
+  it("trägt Einrichtung und Personalien ein, Unfalldaten bleiben offen", async () => {
+    const vorlage = PDF_VORLAGEN["Unfallanzeige Schüler"];
+    const bytes = await fuellePdfVorlage(
+      vorlage,
+      lade(vorlage.datei),
+      entities,
+    );
+    const pdf = await PDFDocument.load(bytes);
+    expect(feldwert(pdf, "Versicherte Person")).toBe("Muster, Erika");
+    expect(feldwert(pdf, "Geburtsdatum")).toBe("30.06.1975");
+    expect(feldwert(pdf, "Straße und Hausnummer")).toBe("Hauptstraße 1");
+    expect(feldwert(pdf, "Postleitzahl")).toBe("07545");
+    expect(feldwert(pdf, "Ort")).toBe("Gera");
+    expect(feldwert(pdf, "Einrichtung")).toContain("Augenoptik Ulm");
+    expect(feldwert(pdf, "Datum")).toMatch(/^\d\d\.\d\d\.\d{4}$/);
+    expect(feldwert(pdf, "Unfallhergang")).toBeFalsy();
+    expect(feldwert(pdf, "Unfalldatum")).toBeFalsy();
+  });
+});

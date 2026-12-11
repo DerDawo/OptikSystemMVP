@@ -8,6 +8,8 @@
 //   Anfrage         persönliche Mail eines Menschen (Kunde oder Interessent)
 //   Newsletter      Werbung, Newsletter, Verteiler
 //   Sonstiges       automatische Mails: Rechnungen, Benachrichtigungen, ...
+//   Spam            von Postmark als Spam bewertet, oder gibt sich als Bank/
+//                   Paketdienst aus und kommt von einer fremden Adresse
 // "Wichtig" sind die ersten vier (siehe WICHTIGE_KATEGORIEN).
 
 export type Kategorie =
@@ -16,7 +18,8 @@ export type Kategorie =
     | 'Anamnesebogen'
     | 'Anfrage'
     | 'Newsletter'
-    | 'Sonstiges';
+    | 'Sonstiges'
+    | 'Spam';
 
 export const WICHTIGE_KATEGORIEN: Kategorie[] = ['Terminanfrage', 'Kontaktanfrage', 'Anamnesebogen', 'Anfrage'];
 
@@ -134,6 +137,50 @@ export const istAutomatisch = (von: string, kopfzeilen: Kopfzeile[]) => {
     );
 };
 
+/** Postmark bewertet eingehende Mails mit SpamAssassin; ab 5 Punkten Spam. */
+export const SPAM_SCHWELLE = 5;
+
+/** Spam-Bewertung von Postmark (X-Spam-Status / X-Spam-Score), null ohne Angabe. */
+export const spamBewertung = (kopfzeilen: Kopfzeile[]): { spam: boolean; punkte: number | null } | null => {
+    const status = kopf(kopfzeilen, 'X-Spam-Status');
+    const roh = kopf(kopfzeilen, 'X-Spam-Score');
+    const zahl = roh === '' ? null : Number(roh.replace(',', '.'));
+    const punkte = zahl !== null && Number.isFinite(zahl) ? zahl : null;
+    if (status === '' && punkte === null) return null;
+    return { spam: /^yes\b/i.test(status) || (punkte !== null && punkte >= SPAM_SCHWELLE), punkte };
+};
+
+// Marken, die Betrüger oft vortäuschen, mit ihren echten Absender-Domains.
+// Nennt der Absendername oder der Betreff die Marke, kommt die Mail aber
+// nicht von einer dieser Domains, ist es eine Fälschung.
+const MARKEN: { wort: RegExp; domains: string[] }[] = [
+    { wort: /\b(volksbank|raiffeisenbank|vr[- ]?bank|vr banking)\b/i, domains: ['vr.de', 'volksbank.de', 'vrbank.de', 'atruvia.de', 'fiducia.de'] },
+    { wort: /\bsparkasse\b/i, domains: ['sparkasse.de', 'sparkasse-gera-greiz.de', 's-finanzgruppe.de'] },
+    { wort: /\b(postbank|deutsche bank)\b/i, domains: ['postbank.de', 'db.com', 'deutsche-bank.de'] },
+    { wort: /\bcommerzbank\b/i, domains: ['commerzbank.de', 'commerzbank.com'] },
+    { wort: /\bpaypal\b/i, domains: ['paypal.de', 'paypal.com'] },
+    { wort: /\b(dhl|deutsche post)\b/i, domains: ['dhl.de', 'dhl.com', 'deutschepost.de'] },
+    { wort: /\bdpd\b/i, domains: ['dpd.de', 'dpd.com'] },
+    { wort: /\bhermes\b/i, domains: ['myhermes.de', 'hermesworld.com', 'hermes-europe.eu'] },
+    { wort: /\bamazon\b/i, domains: ['amazon.de', 'amazon.com', 'amazonses.com'] },
+];
+
+const domainVon = (adresse: string) => (adresse.split('@')[1] ?? '').trim().toLowerCase().replace(/>$/, '');
+const gehoertZu = (domain: string, erlaubt: string) => domain === erlaubt || domain.endsWith(`.${erlaubt}`);
+
+/** Gibt sich die Mail als Bank/Paketdienst aus, kommt aber nicht von dort? */
+export const istMarkenFaelschung = (von: string, vonName: string | null, betreff: string | null) => {
+    const domain = domainVon(von);
+    if (!domain) return false;
+    const text = `${vonName ?? ''} ${betreff ?? ''}`;
+    return MARKEN.some((m) => m.wort.test(text) && !m.domains.some((d) => gehoertZu(domain, d)));
+};
+
+/** Spam? (Postmark-Bewertung oder gefälschter Bank-/Paketabsender) */
+export const istSpam = (eingabe: { von: string; vonName?: string | null; betreff: string | null; kopfzeilen: Kopfzeile[] }) =>
+    spamBewertung(eingabe.kopfzeilen)?.spam === true ||
+    istMarkenFaelschung(eingabe.von, eingabe.vonName ?? null, eingabe.betreff);
+
 /** Kategorie einer Mail. */
 export const kategorie = (eingabe: {
     von: string;
@@ -141,6 +188,7 @@ export const kategorie = (eingabe: {
     text: string | null;
     kopfzeilen: Kopfzeile[];
     istKunde?: boolean;
+    vonName?: string | null;
 }): Kategorie => {
     const formular = websiteFormular(eingabe.von, eingabe.betreff, eingabe.text);
     if (formular) {
@@ -151,6 +199,7 @@ export const kategorie = (eingabe: {
     }
     // Ein bekannter Kunde ist immer wichtig, auch mit Verteiler-Kopfzeilen
     if (eingabe.istKunde) return 'Anfrage';
+    if (istSpam(eingabe)) return 'Spam';
     if (istMassenmail(eingabe.kopfzeilen)) return 'Newsletter';
     if (istAutomatisch(eingabe.von, eingabe.kopfzeilen)) return 'Sonstiges';
     return 'Anfrage';

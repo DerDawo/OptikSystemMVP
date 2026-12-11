@@ -12,6 +12,7 @@ import {
 } from "@mui/material";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import dayjs from "dayjs";
 import { tokensFor } from "./designTokens";
 import {
@@ -57,6 +58,8 @@ type Zeile = {
   kunde?: Kunde;
   detail: string;
   nachricht?: (kunde: Kunde | undefined, firma: string) => string;
+  // Taste "aus der Liste nehmen" (Auftrag bleibt erhalten)
+  ausblenden?: { resource: string; id: number | string };
 };
 
 type Liste = {
@@ -90,6 +93,35 @@ const kundeName = (kunde?: Kunde) =>
 const AufgabenKarte = ({ liste }: { liste: Liste }) => {
   const navigate = useNavigate();
   const notify = useNotify();
+  const dataProvider = useDataProvider();
+  // ausgeblendete Zeilen sofort weg, bei Fehler wieder da
+  const [weg, setWeg] = useState<Set<string>>(() => new Set());
+  const zeilen = liste.zeilen.filter((z) => !weg.has(z.key));
+  const ausblenden = async (zeile: Zeile) => {
+    if (!zeile.ausblenden) return;
+    setWeg((alt) => new Set(alt).add(zeile.key));
+    try {
+      await dataProvider.update(zeile.ausblenden.resource, {
+        id: zeile.ausblenden.id,
+        data: { StartseiteAusgeblendet: dayjs().format("YYYY-MM-DD") },
+        previousData: { id: zeile.ausblenden.id },
+      });
+      notify(`${kundeName(zeile.kunde)} aus der Liste genommen.`, {
+        type: "success",
+        undoable: false,
+      });
+    } catch (err) {
+      console.error(err);
+      setWeg((alt) => {
+        const neu = new Set(alt);
+        neu.delete(zeile.key);
+        return neu;
+      });
+      notify("Auftrag konnte nicht aus der Liste genommen werden.", {
+        type: "error",
+      });
+    }
+  };
   const firma = RECHNUNG_ABSENDER.firma;
   // WhatsApp nur über die Geschäftsnummer, sonst SMS
   const kanal = whatsappBusinessAktiv() ? "whatsapp" : "sms";
@@ -117,11 +149,10 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
             fontSize: 13,
             fontWeight: 700,
             fontVariantNumeric: "tabular-nums",
-            color:
-              liste.zeilen.length > 0 ? "warning.dark" : tokensFor(theme).text3,
+            color: zeilen.length > 0 ? "warning.dark" : tokensFor(theme).text3,
           })}
         >
-          {liste.zeilen.length}
+          {zeilen.length}
         </Typography>
       </Box>
       <Typography
@@ -133,7 +164,7 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
       >
         {liste.hinweis}
       </Typography>
-      {liste.zeilen.length === 0 ? (
+      {zeilen.length === 0 ? (
         <Typography
           sx={{ fontSize: 13.5, color: "text.secondary", px: 1.5, py: 1 }}
         >
@@ -162,7 +193,7 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
             },
           }}
         >
-          {liste.zeilen.map((zeile) => {
+          {zeilen.map((zeile) => {
             const nummer = choosePhoneNumberForMessaging([
               zeile.kunde?.Handy,
               zeile.kunde?.TelefonnummerPrivat,
@@ -241,6 +272,18 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
                     </IconButton>
                   </Tooltip>
                 )}
+                {zeile.ausblenden && (
+                  <Tooltip title="Aus der Liste nehmen (Auftrag bleibt erhalten)">
+                    <IconButton
+                      size="small"
+                      aria-label={`${kundeName(zeile.kunde)} aus der Liste nehmen`}
+                      onClick={() => void ausblenden(zeile)}
+                      sx={{ color: (theme) => tokensFor(theme).text3 }}
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                )}
               </Box>
             );
           })}
@@ -253,7 +296,7 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
 const ZULETZT_TITEL = "Zuletzt angelegt oder angesehen";
 const UEBERFAELLIG_TITEL = "Überfällige Aufträge";
 // Karten, die im oberen Kartenbereich (obenSlot) statt in "Heute zu tun" stehen,
-// in dieser Reihenfolge nach den Erinnerungen und dem Posteingang info@:
+// in dieser Reihenfolge nach den Erinnerungen und dem Posteingang:
 // "Zuletzt angelegt oder angesehen", danach die überfälligen Aufträge.
 const OBEN_TITEL = [ZULETZT_TITEL, UEBERFAELLIG_TITEL];
 
@@ -292,6 +335,7 @@ export const DashboardAufgaben = ({
           liste("brille", {
             "Fertig@lte": vor(FRISTEN.nichtAbgeholtTage),
             "Abholung@is": "null",
+            "StartseiteAusgeblendet@is": "null",
           }),
           liste("brille", {
             "Datum@lte": vor(FRISTEN.ueberfaelligTage),
@@ -300,6 +344,7 @@ export const DashboardAufgaben = ({
             ),
             "Fertig@is": "null",
             "Abholung@is": "null",
+            "StartseiteAusgeblendet@is": "null",
           }),
           // zuletzt angelegte und zuletzt angesehene Kunden
           Promise.all([
@@ -365,6 +410,7 @@ export const DashboardAufgaben = ({
             kunde: k(b.kunde_id),
             detail: `fertig seit ${datum(b.Fertig)} · ${String(b.BrillenArt ?? "Brille")}`,
             nachricht: NACHRICHTEN.abholen,
+            ausblenden: { resource: "brille", id: b.id },
           })),
         },
         {
@@ -383,6 +429,7 @@ export const DashboardAufgaben = ({
                   ? `bestellt ${datum(b.Bestellt)}`
                   : "noch nicht bestellt"
               }`,
+              ausblenden: { resource: "brille", id: b.id },
             })),
         },
         {

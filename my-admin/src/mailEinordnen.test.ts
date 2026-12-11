@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   formularFelder,
   htmlZuText,
+  istMarkenFaelschung,
   kategorie,
+  spamBewertung,
   websiteFormular,
 } from "../../supabase/functions/mail-eingang/einordnen";
 
@@ -143,6 +145,69 @@ describe("kategorie", () => {
     ).toBe("Sonstiges");
     expect(
       kategorie({ ...basis, von: "rechnung@pricon.de", istKunde: true }),
+    ).toBe("Anfrage");
+  });
+});
+
+describe("Spam", () => {
+  const k = (Name: string, Value: string) => ({ Name, Value });
+
+  it("liest die Spam-Bewertung von Postmark", () => {
+    expect(
+      spamBewertung([k("X-Spam-Status", "Yes"), k("X-Spam-Score", "7.2")]),
+    ).toEqual({
+      spam: true,
+      punkte: 7.2,
+    });
+    expect(
+      spamBewertung([k("X-Spam-Status", "No"), k("X-Spam-Score", "1.1")]),
+    ).toEqual({
+      spam: false,
+      punkte: 1.1,
+    });
+    expect(spamBewertung([k("X-Spam-Score", "5")])?.spam).toBe(true);
+    expect(spamBewertung([])).toBeNull();
+  });
+
+  it("erkennt gefälschte Bank- und Paketabsender", () => {
+    expect(
+      istMarkenFaelschung(
+        "service@mail.vr.de.v5m9.dpmr-446.de",
+        "Volksbank",
+        "Ihr Konto wurde gesperrt",
+      ),
+    ).toBe(true);
+    expect(
+      istMarkenFaelschung("info@vexa-shipping.com", "DHL Paket", "Zustellung"),
+    ).toBe(true);
+    // echte Absender und Mails ohne Markenbezug bleiben
+    expect(
+      istMarkenFaelschung("noreply@dhl.de", "DHL Paket", "Zustellung"),
+    ).toBe(false);
+    expect(
+      istMarkenFaelschung("info@mail.volksbank.de", "Volksbank", null),
+    ).toBe(false);
+    expect(
+      istMarkenFaelschung("erika@example.org", "Erika", "Frage zur Brille"),
+    ).toBe(false);
+  });
+
+  it("ordnet Spam ein, bekannte Kunden aber nie", () => {
+    const spam = {
+      von: "a@b-c-d.xyz",
+      betreff: "Gewinn",
+      text: "Hallo",
+      kopfzeilen: [k("X-Spam-Status", "Yes, score=9.0")],
+    };
+    expect(kategorie(spam)).toBe("Spam");
+    expect(kategorie({ ...spam, istKunde: true })).toBe("Anfrage");
+    expect(
+      kategorie({
+        von: "kunde@example.org",
+        betreff: "Frage",
+        text: "Hallo",
+        kopfzeilen: [k("X-Spam-Status", "No"), k("X-Spam-Score", "0.3")],
+      }),
     ).toBe("Anfrage");
   });
 });

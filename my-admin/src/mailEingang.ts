@@ -1,4 +1,4 @@
-// Reine Hilfsfunktionen für den Posteingang info@ (MailEingangSeite.tsx).
+// Reine Hilfsfunktionen für den Posteingang service@/info@ (MailEingangSeite.tsx).
 
 export type MailAnhang = {
   name: string;
@@ -35,7 +35,8 @@ export type MailKategorie =
   | "Anamnesebogen"
   | "Anfrage"
   | "Newsletter"
-  | "Sonstiges";
+  | "Sonstiges"
+  | "Spam";
 
 /** Wie supabase/functions/mail-eingang/einordnen.ts */
 export const WICHTIGE_KATEGORIEN: MailKategorie[] = [
@@ -50,16 +51,18 @@ export const istWichtig = (k: MailKategorie) => WICHTIGE_KATEGORIEN.includes(k);
 /** Farbe des Kategorie-Chips (MUI-Farbname). */
 export const kategorieFarbe = (
   k: MailKategorie,
-): "error" | "primary" | "secondary" | "success" | "default" =>
-  k === "Terminanfrage"
-    ? "error"
-    : k === "Kontaktanfrage"
-      ? "primary"
-      : k === "Anamnesebogen"
-        ? "secondary"
-        : k === "Anfrage"
-          ? "success"
-          : "default";
+): "error" | "primary" | "secondary" | "success" | "warning" | "default" =>
+  k === "Spam"
+    ? "warning"
+    : k === "Terminanfrage"
+      ? "error"
+      : k === "Kontaktanfrage"
+        ? "primary"
+        : k === "Anamnesebogen"
+          ? "secondary"
+          : k === "Anfrage"
+            ? "success"
+            : "default";
 
 /** "Max Muster <max@example.de>" oder nur die Adresse. */
 export const absenderAnzeige = (m: Pick<MailEingang, "Von" | "Von_Name">) =>

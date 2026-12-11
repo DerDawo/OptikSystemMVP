@@ -29,6 +29,19 @@ import EditIcon from "@mui/icons-material/Edit";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { Auswahl, Eingabe, Haken, Speichern } from "./KarteiEingabe";
 import {
+  ACHSE_VORSCHLAEGE,
+  ADD_VORSCHLAEGE,
+  BC_VORSCHLAEGE,
+  BETRAG_VORSCHLAEGE,
+  CYL_VORSCHLAEGE,
+  DM_VORSCHLAEGE,
+  LIEFERANT_VORSCHLAEGE,
+  LINSENTYP_VORSCHLAEGE,
+  SPH_VORSCHLAEGE,
+  VIS_VORSCHLAEGE,
+  ZUSATZLEISTUNG_PREISE,
+} from "./kontaktlinseVorschlaege";
+import {
   Beschriftung,
   Feld,
   fokussiereRabattfeld,
@@ -100,14 +113,19 @@ export const CL_ZUSATZLEISTUNGEN = ["Anpasslinsen", "Anpassung", "Refraktion"];
 const MITARBEITER_AUSWAHL = MITARBEITER.map((m) => ({ id: m, name: m }));
 
 // Linsenparameter je Auge (Spalte "<Feld><Rechts|Links>")
-const PARAMETER: { feld: string; titel: string; stellen: number }[] = [
-  { feld: "Sph", titel: "Sph", stellen: 2 },
-  { feld: "Cyl", titel: "Cyl", stellen: 2 },
-  { feld: "Achse", titel: "A", stellen: 0 },
-  { feld: "Add", titel: "Add", stellen: 2 },
-  { feld: "Vis", titel: "Vis", stellen: 2 },
-  { feld: "Radius", titel: "BC", stellen: 2 },
-  { feld: "Durchmesser", titel: "DM", stellen: 1 },
+const PARAMETER: {
+  feld: string;
+  titel: string;
+  stellen: number;
+  vorschlaege: string[];
+}[] = [
+  { feld: "Sph", titel: "Sph", stellen: 2, vorschlaege: SPH_VORSCHLAEGE },
+  { feld: "Cyl", titel: "Cyl", stellen: 2, vorschlaege: CYL_VORSCHLAEGE },
+  { feld: "Achse", titel: "A", stellen: 0, vorschlaege: ACHSE_VORSCHLAEGE },
+  { feld: "Add", titel: "Add", stellen: 2, vorschlaege: ADD_VORSCHLAEGE },
+  { feld: "Vis", titel: "Vis", stellen: 2, vorschlaege: VIS_VORSCHLAEGE },
+  { feld: "Radius", titel: "BC", stellen: 2, vorschlaege: BC_VORSCHLAEGE },
+  { feld: "Durchmesser", titel: "DM", stellen: 1, vorschlaege: DM_VORSCHLAEGE },
 ];
 const LIEFERDATEN: { feld: string; titel: string; datum?: boolean }[] = [
   { feld: "Lagernummer", titel: "Lagernr." },
@@ -502,11 +520,17 @@ export const KontaktlinseKarteikarte = () => {
       {...weiteres}
     />
   );
-  const zahlFeld = (feld: string, name: string, stellen: number) =>
+  const zahlFeld = (
+    feld: string,
+    name: string,
+    stellen: number,
+    vorschlaege?: string[],
+  ) =>
     eingabe(feld, name, {
       typ: "zahl",
       rechts: true,
       anzeige: prismaZahl(cl[feld], stellen),
+      vorschlaege,
     });
   const datumFeld = (feld: string, name: string) =>
     eingabe(feld, name, { typ: "datum", anzeige: datum(cl[feld]) });
@@ -726,18 +750,28 @@ export const KontaktlinseKarteikarte = () => {
                         `${p.feld}${endung}`,
                         `${p.titel} ${seite}`,
                         p.stellen,
+                        p.vorschlaege,
                       )}
                     </Wert>
                   ))}
                 </Zellen>,
                 <Feld key={`${seite}-t`} z={z} s="5 / 7">
-                  {eingabe(`Linsentyp${endung}`, `Typ ${seite}`)}
+                  {eingabe(`Linsentyp${endung}`, `Typ ${seite}`, {
+                    vorschlaege: LINSENTYP_VORSCHLAEGE,
+                  })}
                 </Feld>,
                 <Feld key={`${seite}-l`} z={z} s="7 / 8">
-                  {eingabe(`Hersteller${endung}`, `Lieferant ${seite}`)}
+                  {eingabe(`Hersteller${endung}`, `Lieferant ${seite}`, {
+                    vorschlaege: LIEFERANT_VORSCHLAEGE,
+                  })}
                 </Feld>,
                 <Feld key={`${seite}-e`} z={z} s="8 / 9" rechts>
-                  {zahlFeld(`Preis${endung}`, `Betrag ${seite}`, 2)}
+                  {zahlFeld(
+                    `Preis${endung}`,
+                    `Betrag ${seite}`,
+                    2,
+                    BETRAG_VORSCHLAEGE,
+                  )}
                 </Feld>,
               ];
             })}
@@ -781,6 +815,21 @@ export const KontaktlinseKarteikarte = () => {
               <Feld key={`zl-${n}`} z={12 + n} s="2 / 7">
                 {eingabe(`Zusatzleistung${n}`, `Zusatzleistung ${n}`, {
                   vorschlaege: CL_ZUSATZLEISTUNGEN,
+                  // feste Preise: Betrag wird mit der Auswahl eingetragen
+                  speichere: (neu) => {
+                    const preis =
+                      typeof neu === "string"
+                        ? ZUSATZLEISTUNG_PREISE[neu.trim()]
+                        : undefined;
+                    return sichere(
+                      preis === undefined
+                        ? { [`Zusatzleistung${n}`]: neu }
+                        : {
+                            [`Zusatzleistung${n}`]: neu,
+                            [`Zusatzbetrag${n}`]: preis,
+                          },
+                    );
+                  },
                 })}
               </Feld>,
               <Feld key={`zb-${n}`} z={12 + n} s="8 / 9" rechts>

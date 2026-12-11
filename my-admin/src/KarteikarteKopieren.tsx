@@ -1,8 +1,8 @@
 // "Karteikarte kopieren" (#53): legt aus einer bestehenden Brillenkartei einen
 // neuen Auftrag für denselben Kunden an. Der Nutzer wählt per Checkbox, welche
 // Datenblöcke aus dem bestehenden Auftrag in den neuen übernommen werden
-// sollen; Preis-/Zahlungsfelder werden für den neuen Auftrag immer
-// zurückgesetzt (Summe wird ohnehin automatisch neu berechnet, siehe #52).
+// sollen; Preise werden mitkopiert, Zahlungsfelder (Anzahlung, Rechnungsnr.,
+// Zahlungsstatus) zurückgesetzt (Summe wird automatisch neu berechnet, #52).
 import { useState } from "react";
 import {
   Box,
@@ -28,9 +28,8 @@ import {
 } from "react-admin";
 import { useNavigate } from "react-router-dom";
 
-// Nur die optischen Werte, ohne Preis ("Betrag") und Bestellstatus
-// ("Liefern"/"Auftragsstatus") - die sollen für den neuen Auftrag frisch
-// erfasst werden.
+// Optische Werte plus Preis ("Betrag"); der Bestellstatus
+// ("Liefern"/"Auftragsstatus") wird für den neuen Auftrag frisch erfasst.
 const OPTISCHE_GLAS_FELDER = [
   "Seite",
   "Sph",
@@ -46,6 +45,7 @@ const OPTISCHE_GLAS_FELDER = [
   "VisSC",
   "Vis",
   "iod",
+  "Betrag",
 ] as const;
 
 const pickGlasFelder = (glas: RaRecord) =>
@@ -208,8 +208,9 @@ const KarteikarteKopierenDialog = ({
       <DialogContent dividers>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Legt einen neuen Auftrag für denselben Kunden mit neuer Auftragsnummer
-          und aktuellem Datum an. Preis- und Zahlungsfelder werden für den neuen
-          Auftrag immer zurückgesetzt.
+          und aktuellem Datum an. Preise (Glas, Fassung, Zusatzleistungen,
+          Rabatt) werden mitkopiert; Zahlung, Anzahlung und Rechnungsnummer
+          werden zurückgesetzt.
         </Typography>
         <FormGroup>
           <FormControlLabel

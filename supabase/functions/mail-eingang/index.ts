@@ -1,4 +1,5 @@
-// Nimmt Mails an info@augenoptik-ulm.de entgegen und legt sie in UNICORN ab.
+// Nimmt Mails an service@ und info@augenoptik-ulm.de entgegen und legt sie in
+// UNICORN ab (beide Adressen leiten an denselben Postmark-Server weiter).
 //
 // Ablauf: Keymachine leitet info@ zusätzlich an die Empfangsadresse eines
 // Postmark-Inbound-Servers weiter. Postmark ruft diese Funktion mit der Mail
@@ -163,7 +164,13 @@ Deno.serve(async (req: Request) => {
             ? mail.TextBody
             : htmlZuText(typeof mail.HtmlBody === 'string' ? mail.HtmlBody : '');
         const formular = websiteFormular(von, betreff, klartext);
-        const art = kategorie({ von, betreff, text: klartext, kopfzeilen: mail.Headers ?? [] });
+        const art = kategorie({
+            von,
+            vonName: text(mail.FromFull?.Name, 200) ?? text(mail.FromName, 200),
+            betreff,
+            text: klartext,
+            kopfzeilen: mail.Headers ?? [],
+        });
 
         const { data: zeile, error } = await supabase
             .from('mail_eingang')
