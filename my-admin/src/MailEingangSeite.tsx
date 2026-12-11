@@ -361,7 +361,7 @@ export const MailEingangSeite = () => {
         sx={{ mb: 2, alignItems: "center", flexWrap: "wrap", gap: 1 }}
       >
         <Typography variant="h5" sx={{ flex: 1 }}>
-          Posteingang service@ und info@augenoptik-ulm.de
+          Posteingang service@augenoptik-ulm.de
         </Typography>
         <ToggleButtonGroup
           size="small"

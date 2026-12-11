@@ -90,7 +90,7 @@ export const PosteingangKarte = ({ stand }: { stand: Date | null }) => {
           component="h2"
           sx={{ fontSize: 15, fontWeight: 700, flex: 1 }}
         >
-          Posteingang
+          Posteingang service@
         </Typography>
         <Typography
           title="ungelesen"
