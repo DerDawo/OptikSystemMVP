@@ -13,7 +13,7 @@ import {
 } from "./mailEingang";
 
 /*
- * Startseite: Kachel "Posteingang info@" mit den offenen wichtigen Mails
+ * Startseite: Kachel "Posteingang" (service@ und info@) mit den offenen wichtigen Mails
  * und Website-Anfragen (wie "Wichtig" im Posteingang). Klick auf eine Zeile
  * öffnet die Mail im Posteingang.
  */
@@ -90,7 +90,7 @@ export const PosteingangKarte = ({ stand }: { stand: Date | null }) => {
           component="h2"
           sx={{ fontSize: 15, fontWeight: 700, flex: 1 }}
         >
-          Posteingang info@
+          Posteingang
         </Typography>
         <Typography
           title="ungelesen"

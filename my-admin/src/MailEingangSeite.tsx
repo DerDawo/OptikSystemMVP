@@ -35,7 +35,7 @@ import {
 } from "./mailEingang";
 
 /*
- * Menü "Posteingang info@": Mails an info@augenoptik-ulm.de und die
+ * Menü "Posteingang": Mails an service@ und info@augenoptik-ulm.de und die
  * Formulare der Website, die Keymachine über Postmark an die Edge Function
  * mail-eingang weiterleitet. Zuerst nur die wichtigen (Terminanfragen,
  * Kontaktanfragen, Anamnesebögen, persönliche Mails), Newsletter und
@@ -49,7 +49,7 @@ const SPALTEN =
 const SEITE = 100;
 const LINK_GUELTIG_SEKUNDEN = 120;
 
-type Ansicht = "wichtig" | "alle" | "erledigt";
+type Ansicht = "wichtig" | "alle" | "erledigt" | "spam";
 
 const datumZeit = (iso: string) =>
   new Date(iso).toLocaleString("de-DE", {
@@ -183,15 +183,29 @@ const MailAnsicht = ({
             Anrufen
           </Button>
         )}
+        {mail.Kategorie !== "Spam" && (
+          <Button
+            size="small"
+            onClick={() =>
+              aendern({
+                Kategorie: istWichtig(mail.Kategorie) ? "Sonstiges" : "Anfrage",
+              })
+            }
+          >
+            {istWichtig(mail.Kategorie) ? "Nicht wichtig" : "Wichtig"}
+          </Button>
+        )}
+        {/* Spam von Hand einordnen oder zurückholen */}
         <Button
           size="small"
+          color={mail.Kategorie === "Spam" ? "primary" : "warning"}
           onClick={() =>
             aendern({
-              Kategorie: istWichtig(mail.Kategorie) ? "Sonstiges" : "Anfrage",
+              Kategorie: mail.Kategorie === "Spam" ? "Anfrage" : "Spam",
             })
           }
         >
-          {istWichtig(mail.Kategorie) ? "Nicht wichtig" : "Wichtig"}
+          {mail.Kategorie === "Spam" ? "Kein Spam" : "Spam"}
         </Button>
         {mail.Gelesen && (
           <Button size="small" onClick={() => aendern({ Gelesen: false })}>
@@ -282,8 +296,12 @@ export const MailEingangSeite = () => {
       abfrage = abfrage
         .eq("Erledigt", false)
         .in("Kategorie", WICHTIGE_KATEGORIEN);
-    if (ansicht === "alle") abfrage = abfrage.eq("Erledigt", false);
-    if (ansicht === "erledigt") abfrage = abfrage.eq("Erledigt", true);
+    // Spam nur in der eigenen Ansicht
+    if (ansicht === "alle")
+      abfrage = abfrage.eq("Erledigt", false).neq("Kategorie", "Spam");
+    if (ansicht === "erledigt")
+      abfrage = abfrage.eq("Erledigt", true).neq("Kategorie", "Spam");
+    if (ansicht === "spam") abfrage = abfrage.eq("Kategorie", "Spam");
     const { data, error } = await abfrage;
     if (error) {
       setFehler(error.message);
@@ -337,13 +355,13 @@ export const MailEingangSeite = () => {
 
   return (
     <Box sx={{ p: { xs: 1, md: 2 } }}>
-      <Title title="Posteingang info@" />
+      <Title title="Posteingang" />
       <Stack
         direction="row"
         sx={{ mb: 2, alignItems: "center", flexWrap: "wrap", gap: 1 }}
       >
         <Typography variant="h5" sx={{ flex: 1 }}>
-          Posteingang info@augenoptik-ulm.de
+          Posteingang service@ und info@augenoptik-ulm.de
         </Typography>
         <ToggleButtonGroup
           size="small"
@@ -354,6 +372,7 @@ export const MailEingangSeite = () => {
           <ToggleButton value="wichtig">Wichtig</ToggleButton>
           <ToggleButton value="alle">Alle offenen</ToggleButton>
           <ToggleButton value="erledigt">Erledigt</ToggleButton>
+          <ToggleButton value="spam">Spam</ToggleButton>
         </ToggleButtonGroup>
       </Stack>
       {fehler && (
@@ -376,7 +395,9 @@ export const MailEingangSeite = () => {
             <Typography sx={{ p: 2 }} color="text.secondary">
               {ansicht === "wichtig"
                 ? "Keine offenen Anfragen."
-                : "Keine Mails gefunden."}
+                : ansicht === "spam"
+                  ? "Kein Spam erkannt."
+                  : "Keine Mails gefunden."}
             </Typography>
           ) : (
             <List disablePadding>
