@@ -19,10 +19,13 @@ import { statusText, vonText } from "./nachrichtProtokoll";
 const MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
-const umgebung = () => {
+const IPHONE =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
+
+const umgebung = (userAgent = MAC) => {
   const open = vi.fn(() => ({}));
   const ort = { href: "" };
-  vi.stubGlobal("navigator", { userAgent: MAC, maxTouchPoints: 0 });
+  vi.stubGlobal("navigator", { userAgent, maxTouchPoints: 0 });
   vi.stubGlobal("window", { open, location: ort });
   return { open, ort };
 };
@@ -48,8 +51,20 @@ describe("nie das private WhatsApp", () => {
     expect(istWhatsappLink("https://mail.google.com/mail/")).toBe(false);
   });
 
-  it("openExternalMessage öffnet keinen WhatsApp-Link", () => {
+  it("Mac: WhatsApp Web (Business-Konto) im festen Tab, kein wa.me", () => {
     const { open, ort } = umgebung();
+    expect(openExternalMessage("https://wa.me/491701234567?text=Hallo")).toBe(
+      false,
+    );
+    expect(open).toHaveBeenCalledWith(
+      "https://web.whatsapp.com/send?phone=491701234567&text=Hallo",
+      "unicorn-whatsapp",
+    );
+    expect(ort.href).toBe("");
+  });
+
+  it("Handy: openExternalMessage öffnet keinen WhatsApp-Link", () => {
+    const { open, ort } = umgebung(IPHONE);
     const vorab = { closed: false, close: vi.fn() } as unknown as Window;
     expect(
       openExternalMessage("https://wa.me/491701234567?text=Hallo", vorab),
@@ -59,8 +74,8 @@ describe("nie das private WhatsApp", () => {
     expect(vorab.close).toHaveBeenCalled();
   });
 
-  it("WhatsApp ohne Geschäftsnummer: Fehler, nichts geöffnet, nichts gesendet", async () => {
-    const { open, ort } = umgebung();
+  it("Handy ohne Geschäftsnummer: Fehler, nichts geöffnet, nichts gesendet", async () => {
+    const { open, ort } = umgebung(IPHONE);
     const e = await sendeNachricht({
       kanal: "whatsapp",
       an: "0170 1234567",
