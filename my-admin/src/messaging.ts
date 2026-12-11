@@ -84,11 +84,12 @@ export const istLadenPc = (): boolean =>
 
 /**
  * Übergangslösung ohne Meta-Anmeldung: am Laden-PC öffnet Unicorn die
- * WhatsApp-App mit fertigem Text, gesendet wird dort von Hand. Am Mac bleibt
- * WhatsApp gesperrt (privates Konto).
+ * WhatsApp-App mit fertigem Text, am Mac WhatsApp Web im Browser (dort ist
+ * das WhatsApp-Business-Konto angemeldet, nicht das private der Mac-App).
+ * Gesendet wird in beiden Fällen von Hand.
  */
 export const whatsappLinkAktiv = (): boolean =>
-  !whatsappCloudAktiv() && istLadenPc() && !istHandy();
+  !whatsappCloudAktiv() && !istHandy();
 
 export const whatsappBusinessAktiv = (): boolean =>
   whatsappCloudAktiv() || whatsappLinkAktiv();
@@ -308,7 +309,14 @@ export const openExternalMessage = (
   // (sendeNachricht in nachrichtSenden.ts).
   if (istWhatsappLink(url) && whatsappLinkAktiv()) {
     if (vorab && !vorab.closed) vorab.close();
-    window.location.href = whatsappAppUrl(url) ?? url;
+    if (istLadenPc()) {
+      window.location.href = whatsappAppUrl(url) ?? url;
+    } else {
+      // Mac: WhatsApp Web (Business-Konto) immer im selben Tab
+      const web = whatsappWebUrl(url) ?? url;
+      const fenster = window.open(web, "unicorn-whatsapp");
+      if (fenster) fenster.opener = null;
+    }
     return false;
   }
   if (istWhatsappLink(url)) {
