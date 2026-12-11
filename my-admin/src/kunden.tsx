@@ -11,7 +11,13 @@ import {
   useNotify,
 } from "react-admin";
 import { DateField, Show, FunctionField } from "react-admin";
-import { DateInput, Edit, SimpleForm, TextInput } from "react-admin";
+import {
+  DateInput,
+  Edit,
+  SelectInput,
+  SimpleForm,
+  TextInput,
+} from "react-admin";
 import { Create } from "react-admin";
 import {
   Box,
@@ -93,7 +99,7 @@ import {
 import { KundenAuftraege } from "./KundenAuftraege";
 import { KundeDokumente } from "./KundeDokumente";
 import { zurueckNachSpeichern } from "./seitenVerlauf";
-import { KundeKarteikarte } from "./KundeKarteikarte";
+import { KundeKarteikarte, VERSICHERUNGSARTEN } from "./KundeKarteikarte";
 import { KrankenkasseInput } from "./krankenkassen";
 import { AugenarztAuswahlInput } from "./aerzteSeite";
 import { KundeBrillenversicherungen } from "./KundeBrillenversicherungen";
@@ -653,9 +659,10 @@ export const KundeEdit = () => (
           <TextInput source="KrankenkassenNummer" label="Kassen-Nr." />
           <TextInput source="VersichertenNummer" label="Versicherten-Nr." />
           <TextInput source="Versichertenstatus" label="Status" />
-          <TextInput
+          <SelectInput
             source="KrankenversicherungsTyp"
             label="Versicherungsart"
+            choices={VERSICHERUNGSARTEN.map((v) => ({ id: v, name: v }))}
           />
         </FieldRow>
       </FormSection>
@@ -759,9 +766,10 @@ export const KundeCreate = () => {
             <TextInput source="KrankenkassenNummer" label="Kassen-Nr." />
             <TextInput source="VersichertenNummer" label="Versicherten-Nr." />
             <TextInput source="Versichertenstatus" label="Status" />
-            <TextInput
+            <SelectInput
               source="KrankenversicherungsTyp"
               label="Versicherungsart"
+              choices={VERSICHERUNGSARTEN.map((v) => ({ id: v, name: v }))}
             />
           </FieldRow>
         </FormSection>
