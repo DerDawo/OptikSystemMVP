@@ -442,6 +442,37 @@ const reparaturauftragFelder = (entities: DocumentMergeEntities) => {
   };
 };
 
+// Unfallanzeige für Schülerinnen und Schüler (DGUV U 1004): Das Programm trägt
+// Einrichtung (Betrieb), Personalien, Krankenkasse und Telefonnummern ein.
+// Unfalldaten, Hergang, Verletzung und Unterschrift ergänzt der Betrieb im PDF.
+const unfallanzeigeFelder = (entities: DocumentMergeEntities) => {
+  const k = kunde(entities);
+  const a = RECHNUNG_ABSENDER;
+  return {
+    Einrichtung: [
+      [a.firma, a.marke].filter(Boolean).join(" / "),
+      a.strasseLang,
+      [a.plz, a.ort].filter(Boolean).join(" "),
+    ]
+      .filter(Boolean)
+      .join(", "),
+    "Versicherte Person": [text(k.Nachname), text(k.Vorname)]
+      .filter(Boolean)
+      .join(", "),
+    Geburtsdatum: formatDatum(k.Geburtsdatum),
+    "Straße und Hausnummer": [k.Straße, k.Hausnummer]
+      .map(text)
+      .filter(Boolean)
+      .join(" "),
+    Postleitzahl: text(k.Postleitzahl),
+    Ort: text(k.Stadt),
+    Krankenkasse: text(k.Krankenkasse),
+    TelefonnummerPerson: telefon(k),
+    Datum: dayjs().format("DD.MM.YYYY"),
+    TelefonnummerRueckfragen: a.telefon,
+  };
+};
+
 // Kategorie in `dokumentvorlage` -> PDF-Vorlage
 export const PDF_VORLAGEN: Record<string, PdfVorlage> = {
   Beobachtungsbogen: {
@@ -514,6 +545,11 @@ export const PDF_VORLAGEN: Record<string, PdfVorlage> = {
     titel: "Reparaturauftrag Hotstegs Service Center",
     felder: reparaturauftragFelder,
     vorbelegt: true,
+  },
+  "Unfallanzeige Schüler": {
+    datei: "unfallanzeige-schueler.pdf",
+    titel: "Unfallanzeige für Schülerinnen und Schüler (DGUV U 1004)",
+    felder: unfallanzeigeFelder,
   },
   "Erprobungsbericht Lupe": {
     datei: "erprobungsbericht-lupe.pdf",
