@@ -23,6 +23,7 @@ import { Theme } from "@mui/material/styles";
 import PhoneIcon from "@mui/icons-material/Phone";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import { Auswahl, Eingabe, Speichern } from "./KarteiEingabe";
+import { formatIban, ibanGueltig } from "./iban";
 import { ArztAuswahl } from "./aerzteSeite";
 import { HINWEISE } from "./KundeFelder";
 import { kontaktAktionen } from "./kontaktLinks";
@@ -433,6 +434,26 @@ export const KundeKarteikarte = () => {
         {zeile(
           "Ausweis-Nr.",
           text("Personalausweisnummer", "Personalausweisnummer"),
+          undefined,
+          true,
+        )}
+
+        {zeile(
+          "IBAN",
+          <Feld>
+            <Eingabe
+              name="IBAN"
+              wert={kunde.IBAN}
+              speichere={async (neu) => {
+                const iban = formatIban(String(neu ?? ""));
+                if (iban && !ibanGueltig(iban))
+                  notify("Die IBAN hat keine gültige Prüfziffer.", {
+                    type: "warning",
+                  });
+                return speichere("IBAN")(iban);
+              }}
+            />
+          </Feld>,
           undefined,
           true,
         )}

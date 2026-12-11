@@ -685,6 +685,7 @@ export const KundeEdit = () => (
             source="Personalausweisnummer"
             label="Personalausweisnummer"
           />
+          <TextInput source="IBAN" label="IBAN" />
           <TextInput source="Merkmal2" label="Besonderes" />
           <TextInput source="KundenNummer" label="Kundennummer" />
           <DateInput source="Aufnahmedatum" />
@@ -790,6 +791,7 @@ export const KundeCreate = () => {
               source="Personalausweisnummer"
               label="Personalausweisnummer"
             />
+            <TextInput source="IBAN" label="IBAN" />
             <TextInput source="Merkmal2" label="Besonderes" />
             <TextInput
               source="KundenNummer"
