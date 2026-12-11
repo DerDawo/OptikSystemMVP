@@ -58,6 +58,8 @@ type KundeMitZeit = {
   id: number | string;
   created_at?: string | null;
   last_viewed_at?: string | null;
+  // aus der Liste genommen: erst nach einem späteren Ereignis wieder da
+  StartseiteAusgeblendet?: string | null;
 };
 
 /*
@@ -79,6 +81,8 @@ export const zuletztBenutzt = <K extends KundeMitZeit>(
     zeit?: string | null,
   ) => {
     if (!zeit) return;
+    const weg = kunde.StartseiteAusgeblendet;
+    if (weg && dayjs(weg).valueOf() >= dayjs(zeit).valueOf()) return;
     const id = String(kunde.id);
     const bisher = je.get(id);
     if (!bisher || zeit > bisher.zeit) je.set(id, { kunde, art, zeit });
