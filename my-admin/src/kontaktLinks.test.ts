@@ -9,7 +9,7 @@ const arten = (wert: unknown) => kontaktAktionen(wert).map((a) => a.art);
 
 describe("kontaktAktionen", () => {
   it("Handynummer: anrufen und SMS, kein WhatsApp ohne Geschäftsnummer", () => {
-    const aktionen = kontaktAktionen("0171 4336699");
+    const aktionen = kontaktAktionen("0171 4336699", false);
     expect(aktionen.map((a) => a.href)).toEqual([
       "tel:+491714336699",
       "sms:+491714336699",

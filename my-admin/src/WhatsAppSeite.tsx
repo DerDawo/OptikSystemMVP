@@ -15,7 +15,13 @@ import {
   Typography,
 } from "@mui/material";
 import { supabase } from "./utils";
-import { readFunctionError } from "./messaging";
+import {
+  buildExternalMessageUrl,
+  openExternalMessage,
+  readFunctionError,
+  whatsappCloudAktiv,
+  whatsappLinkAktiv,
+} from "./messaging";
 
 /*
  * Menü „WhatsApp“: Nachrichten an den WhatsApp-Firmen-Account. Zu jeder
@@ -162,6 +168,19 @@ const GespraechKarte = ({
   const sichtbar = alle ? g.nachrichten : g.nachrichten.slice(-6);
 
   const senden = async () => {
+    // ohne Meta-Anmeldung: WhatsApp-App am Laden-PC mit fertigem Text öffnen
+    if (!whatsappCloudAktiv() && whatsappLinkAktiv()) {
+      openExternalMessage(
+        buildExternalMessageUrl("whatsapp", {
+          to: g.nummer,
+          message: text.trim(),
+        }),
+      );
+      notify("WhatsApp geöffnet, bitte dort auf Senden drücken.", {
+        type: "info",
+      });
+      return;
+    }
     setLaeuft(true);
     const { error } = await supabase.functions.invoke("whatsapp-agent/senden", {
       body: { nummer: g.nummer, text: text.trim() },

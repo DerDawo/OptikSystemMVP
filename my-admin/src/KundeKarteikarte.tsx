@@ -23,6 +23,7 @@ import { Theme } from "@mui/material/styles";
 import PhoneIcon from "@mui/icons-material/Phone";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import { Auswahl, Eingabe, Speichern } from "./KarteiEingabe";
+import { formatIban, ibanGueltig } from "./iban";
 import { ArztAuswahl } from "./aerzteSeite";
 import { HINWEISE } from "./KundeFelder";
 import { kontaktAktionen } from "./kontaktLinks";
@@ -44,11 +45,13 @@ const ANREDEN = ["Frau", "Herr", "Dr.", "Prof.", "Prof. Dr."].map((a) => ({
   name: a,
 }));
 
-const VERSICHERUNGSARTEN = [
+export const VERSICHERUNGSARTEN = [
   "Gesetzlich Krankenversichert",
+  "Gesetzlich + private Zusatzversicherung",
   "Privat Krankenversichert",
+  "Privat + private Zusatzversicherung",
   "Unbekannt",
-].map((v) => ({ id: v, name: v }));
+];
 
 const feldFarbe = (theme: Theme) =>
   theme.palette.mode === "dark" ? "rgba(255,255,255,0.08)" : "#e8eef6";
@@ -437,6 +440,26 @@ export const KundeKarteikarte = () => {
           true,
         )}
 
+        {zeile(
+          "IBAN",
+          <Feld>
+            <Eingabe
+              name="IBAN"
+              wert={kunde.IBAN}
+              speichere={async (neu) => {
+                const iban = formatIban(String(neu ?? ""));
+                if (iban && !ibanGueltig(iban))
+                  notify("Die IBAN hat keine gültige Prüfziffer.", {
+                    type: "warning",
+                  });
+                return speichere("IBAN")(iban);
+              }}
+            />
+          </Feld>,
+          undefined,
+          true,
+        )}
+
         {/* Hinweise (Auswahl) und medizinische Notizen in einem Feld */}
         {zeile(
           "Med. Hinweise",
@@ -614,7 +637,7 @@ export const KundeKarteikarte = () => {
               <Auswahl
                 name="Versicherungsart"
                 wert={kunde.KrankenversicherungsTyp}
-                optionen={VERSICHERUNGSARTEN}
+                optionen={VERSICHERUNGSARTEN.map((v) => ({ id: v, name: v }))}
                 speichere={speichere("KrankenversicherungsTyp")}
               />
             </Feld>

@@ -75,8 +75,24 @@ export const readFunctionError = async (error: {
  * WhatsApp-App bzw. WhatsApp Web wird nie gesendet: die wäre am Mac mit dem
  * privaten Konto angemeldet.
  */
+export const whatsappCloudAktiv = (): boolean =>
+  import.meta.env.VITE_WHATSAPP_CLOUD_API === "true";
+
+/** Windows-PC (Laden-PC): dort ist die Business-WhatsApp-App angemeldet */
+export const istLadenPc = (): boolean =>
+  typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
+
+/**
+ * Übergangslösung ohne Meta-Anmeldung: am Laden-PC öffnet Unicorn die
+ * WhatsApp-App mit fertigem Text, am Mac WhatsApp Web im Browser (dort ist
+ * das WhatsApp-Business-Konto angemeldet, nicht das private der Mac-App).
+ * Gesendet wird in beiden Fällen von Hand.
+ */
+export const whatsappLinkAktiv = (): boolean =>
+  !whatsappCloudAktiv() && !istHandy();
+
 export const whatsappBusinessAktiv = (): boolean =>
-  import.meta.env.VITE_WHATSAPP_BUSINESS === "true";
+  whatsappCloudAktiv() || whatsappLinkAktiv();
 
 /** wa.me- oder WhatsApp-Web-Link (würde die private WhatsApp-App öffnen) */
 export const istWhatsappLink = (url: string): boolean =>
@@ -291,6 +307,18 @@ export const openExternalMessage = (
   // Nie die WhatsApp-App bzw. WhatsApp Web öffnen: dort wäre am Mac das
   // private Konto angemeldet. WhatsApp geht nur über die Geschäftsnummer
   // (sendeNachricht in nachrichtSenden.ts).
+  if (istWhatsappLink(url) && whatsappLinkAktiv()) {
+    if (vorab && !vorab.closed) vorab.close();
+    if (istLadenPc()) {
+      window.location.href = whatsappAppUrl(url) ?? url;
+    } else {
+      // Mac: WhatsApp Web (Business-Konto) immer im selben Tab
+      const web = whatsappWebUrl(url) ?? url;
+      const fenster = window.open(web, "unicorn-whatsapp");
+      if (fenster) fenster.opener = null;
+    }
+    return false;
+  }
   if (istWhatsappLink(url)) {
     if (vorab && !vorab.closed) vorab.close();
     console.warn("WhatsApp-Link blockiert (nur über die Geschäftsnummer)");
