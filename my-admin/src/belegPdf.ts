@@ -3,6 +3,7 @@ import {
   buildExternalMessageUrl,
   istHandy,
   openExternalMessage,
+  whatsappLinkAktiv,
   type MessageChannel,
 } from "./messaging";
 import {
@@ -197,9 +198,10 @@ export const belegVersenden = async (
   // für das Kundenprotokoll (kunde_nachricht)
   protokoll?: { kundeId?: number | string | null; anlass?: string },
 ): Promise<VersandErgebnis> => {
-  // PDFs nie über die WhatsApp-App (privates Konto); über die
-  // Geschäftsnummer kommt der Dateiversand erst später (Stufe 2)
-  if (kanal === "whatsapp") {
+  // PDFs per WhatsApp nur am Computer (Laden-PC: WhatsApp-App, Mac: WhatsApp
+  // Web, beide mit dem Geschäftskonto). Am Handy wäre das private Konto
+  // angemeldet, dort nie.
+  if (kanal === "whatsapp" && !whatsappLinkAktiv()) {
     vorab?.close();
     throw new Error(WHATSAPP_NICHT_EINGERICHTET);
   }

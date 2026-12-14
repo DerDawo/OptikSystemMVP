@@ -80,29 +80,36 @@ describe("belegVersenden", () => {
     expect(kopiert).not.toHaveBeenCalled();
   });
 
-  it("lehnt WhatsApp ab: nie über die WhatsApp-App (privates Konto)", async () => {
-    const { share } = teilenMoeglich(MAC);
+  it("WhatsApp am Computer: PDF speichern und Chat öffnen (Geschäftskonto)", async () => {
+    teilenMoeglich(MAC);
+    const link = herunterladenMoeglich();
+    const vorab = { closed: false, close: vi.fn() } as unknown as Window;
+    const ergebnis = await belegVersenden(
+      "whatsapp",
+      datei,
+      { ...nachricht, an: "0170 1234567" },
+      undefined,
+      vorab,
+    );
+    expect(ergebnis).toBe("heruntergeladen");
+    expect(link.click).toHaveBeenCalled();
+    expect(openExternalMessage).toHaveBeenCalledWith(
+      expect.stringContaining("491701234567"),
+      vorab,
+    );
+  });
+
+  it("lehnt WhatsApp am Handy ab: dort wäre das private Konto angemeldet", async () => {
+    const handy = teilenMoeglich(IPHONE);
     const link = herunterladenMoeglich();
     const vorab = { closed: false, close: vi.fn() } as unknown as Window;
     await expect(
-      belegVersenden(
-        "whatsapp",
-        datei,
-        { ...nachricht, an: "0170 1234567" },
-        undefined,
-        vorab,
-      ),
+      belegVersenden("whatsapp", datei, nachricht, undefined, vorab),
     ).rejects.toThrow(/Geschäftsnummer/);
-    expect(share).not.toHaveBeenCalled();
+    expect(handy.share).not.toHaveBeenCalled();
     expect(link.click).not.toHaveBeenCalled();
     expect(openExternalMessage).not.toHaveBeenCalled();
     expect(vorab.close).toHaveBeenCalled();
-    // auch am Handy/iPad nicht über das Teilen-Menü
-    const handy = teilenMoeglich(IPHONE);
-    await expect(
-      belegVersenden("whatsapp", datei, nachricht),
-    ).rejects.toThrow();
-    expect(handy.share).not.toHaveBeenCalled();
   });
 
   it("nutzt das beim Klick geöffnete Fenster und öffnet keinen PDF-Tab", async () => {
