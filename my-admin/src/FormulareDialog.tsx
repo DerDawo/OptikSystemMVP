@@ -56,6 +56,7 @@ import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import BuildIcon from "@mui/icons-material/Build";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import EmailIcon from "@mui/icons-material/Email";
+import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
   Confirm,
   RaRecord,
@@ -107,7 +108,12 @@ import {
   type Seitenformat,
 } from "./belegPdf";
 import { druckfensterOeffnen } from "./druckfenster";
-import { choosePhoneNumberForMessaging, istHandy } from "./messaging";
+import {
+  choosePhoneNumberForMessaging,
+  isMobilePhoneNumber,
+  istHandy,
+  whatsappLinkAktiv,
+} from "./messaging";
 import { KI_FORMULARE, begruendungVorschlagen } from "./kiBegruendung";
 import {
   buildErprobungsprotokollPreviewHtml,
@@ -1106,6 +1112,16 @@ const FormulareDialog = ({
   // ausfüllbare PDF-Vorlagen gehen vorausgefüllt raus, alle anderen werden
   // aus dem Druck-HTML erzeugt
   const versendbar = Boolean(selectedVorlage);
+  // WhatsApp: nur am Computer (Geschäftskonto) und mit Handynummer des Kunden
+  const whatsappNummer = choosePhoneNumberForMessaging([
+    kunde?.Handy,
+    kunde?.TelefonnummerPrivat,
+  ]);
+  const perWhatsapp =
+    versendbar &&
+    whatsappLinkAktiv() &&
+    Boolean(whatsappNummer) &&
+    isMobilePhoneNumber(whatsappNummer);
   // Arbeitgeber aus der Vorschau beim Kunden merken, damit er beim nächsten
   // Mal schon eingetragen ist (Fehler hier stören Versand und Druck nicht)
   const arbeitgeberMerken = () => {
@@ -1583,8 +1599,18 @@ const FormulareDialog = ({
                   onClick: () => versenden("email"),
                   aus: !versendbar || versendet !== null,
                 },
-                // PDFs per WhatsApp erst über die Geschäftsnummer (später);
-                // nie über die WhatsApp-App am Mac (privates Konto)
+                ...(perWhatsapp
+                  ? [
+                      {
+                        text:
+                          versendet === "whatsapp"
+                            ? "PDF wird erstellt …"
+                            : "Per WhatsApp",
+                        onClick: () => versenden("whatsapp"),
+                        aus: versendet !== null,
+                      },
+                    ]
+                  : []),
               ].map((knopf) => (
                 <Button
                   key={knopf.text}
@@ -1853,6 +1879,18 @@ const FormulareDialog = ({
                       ? "PDF wird erstellt …"
                       : "Per E-Mail"}
                   </Button>
+                  {perWhatsapp && (
+                    <Button
+                      startIcon={<WhatsAppIcon />}
+                      disabled={versendet !== null}
+                      onClick={() => versenden("whatsapp")}
+                      sx={{ color: "#1da851" }}
+                    >
+                      {versendet === "whatsapp"
+                        ? "PDF wird erstellt …"
+                        : "Per WhatsApp"}
+                    </Button>
+                  )}
                 </>
               )}
             </>
