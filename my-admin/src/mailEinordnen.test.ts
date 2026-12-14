@@ -3,6 +3,7 @@ import {
   formularFelder,
   htmlZuText,
   istMarkenFaelschung,
+  istPrivatadresse,
   kategorie,
   spamBewertung,
   websiteFormular,
@@ -120,8 +121,21 @@ describe("kategorie", () => {
       }),
     ).toBe("Kontaktanfrage");
   });
-  it("persönliche Mail ist eine Anfrage", () => {
-    expect(kategorie({ ...basis, von: "erika@example.org" })).toBe("Anfrage");
+  it("Mail von privater Adresse ist eine Anfrage", () => {
+    expect(kategorie({ ...basis, von: "erika@web.de" })).toBe("Anfrage");
+    expect(kategorie({ ...basis, von: "Erika@GMX.net" })).toBe("Anfrage");
+    expect(kategorie({ ...basis, von: "erika@yahoo.co.uk" })).toBe("Anfrage");
+  });
+  it("Firmen, Verbände und Lieferanten sind keine Kundenpost", () => {
+    for (const von of [
+      "c.schroth@opto-orla.de",
+      "presse@sehen.de",
+      "gmail-noreply@google.com",
+      "erika@example.org",
+    ])
+      expect(kategorie({ ...basis, von })).toBe("Sonstiges");
+    expect(istPrivatadresse("x@t-online.de")).toBe(true);
+    expect(istPrivatadresse("x@opto-orla.de")).toBe(false);
   });
   it("Newsletter an der Abmelde-Kopfzeile", () => {
     expect(
@@ -169,6 +183,18 @@ describe("Spam", () => {
     expect(spamBewertung([])).toBeNull();
   });
 
+  it("erkennt gefälschtes ELSTER, auch mit unsichtbaren Trennzeichen", () => {
+    expect(
+      istMarkenFaelschung(
+        "jemkondracki3385b@gmx.us",
+        "EL\u00adST\u00adER Gewerbesteuerzahlungsprü\u00adfstelle",
+        "Ko\u00adntozug\u00adang: Serv\u00adiceh\u00adinweis",
+      ),
+    ).toBe(true);
+    expect(istMarkenFaelschung("noreply@elster.de", "ELSTER", "Bescheid")).toBe(
+      false,
+    );
+  });
   it("erkennt gefälschte Bank- und Paketabsender", () => {
     expect(
       istMarkenFaelschung(
@@ -203,7 +229,7 @@ describe("Spam", () => {
     expect(kategorie({ ...spam, istKunde: true })).toBe("Anfrage");
     expect(
       kategorie({
-        von: "kunde@example.org",
+        von: "kunde@web.de",
         betreff: "Frage",
         text: "Hallo",
         kopfzeilen: [k("X-Spam-Status", "No"), k("X-Spam-Score", "0.3")],
