@@ -81,6 +81,32 @@ describe("zuletztBenutzt", () => {
     expect(zuletztBenutzt(angelegt, angesehen, 2)).toHaveLength(2);
   });
 
+  it("lässt aus der Liste genommene Kunden weg, bis sie wieder angesehen werden", () => {
+    const weg = "2026-10-14T11:00:00Z";
+    const angelegt = [
+      {
+        id: 4,
+        created_at: "2026-10-14T08:00:00Z",
+        StartseiteAusgeblendet: weg,
+      },
+    ];
+    const angesehen = [
+      {
+        id: 1,
+        last_viewed_at: "2026-10-14T10:00:00Z",
+        StartseiteAusgeblendet: weg,
+      },
+      {
+        id: 2,
+        last_viewed_at: "2026-10-14T12:00:00Z",
+        StartseiteAusgeblendet: weg,
+      },
+    ];
+    expect(
+      zuletztBenutzt(angelegt, angesehen, 10).map((e) => e.kunde.id),
+    ).toEqual([2]);
+  });
+
   it("Zeitangabe", () => {
     const jetzt = dayjs("2026-10-14T15:00:00");
     expect(wannText("2026-10-14T14:32:00", jetzt)).toBe("heute 14:32");

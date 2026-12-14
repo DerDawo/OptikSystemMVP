@@ -59,7 +59,7 @@ type Zeile = {
   detail: string;
   nachricht?: (kunde: Kunde | undefined, firma: string) => string;
   // Taste "aus der Liste nehmen" (Auftrag bleibt erhalten)
-  ausblenden?: { resource: string; id: number | string };
+  ausblenden?: { resource: string; id: number | string; wert: string };
 };
 
 type Liste = {
@@ -103,7 +103,7 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
     try {
       await dataProvider.update(zeile.ausblenden.resource, {
         id: zeile.ausblenden.id,
-        data: { StartseiteAusgeblendet: dayjs().format("YYYY-MM-DD") },
+        data: { StartseiteAusgeblendet: zeile.ausblenden.wert },
         previousData: { id: zeile.ausblenden.id },
       });
       notify(`${kundeName(zeile.kunde)} aus der Liste genommen.`, {
@@ -117,7 +117,7 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
         neu.delete(zeile.key);
         return neu;
       });
-      notify("Auftrag konnte nicht aus der Liste genommen werden.", {
+      notify("Eintrag konnte nicht aus der Liste genommen werden.", {
         type: "error",
       });
     }
@@ -273,7 +273,7 @@ const AufgabenKarte = ({ liste }: { liste: Liste }) => {
                   </Tooltip>
                 )}
                 {zeile.ausblenden && (
-                  <Tooltip title="Aus der Liste nehmen (Auftrag bleibt erhalten)">
+                  <Tooltip title="Aus der Liste nehmen (nichts wird gelöscht)">
                     <IconButton
                       size="small"
                       aria-label={`${kundeName(zeile.kunde)} aus der Liste nehmen`}
@@ -410,7 +410,11 @@ export const DashboardAufgaben = ({
             kunde: k(b.kunde_id),
             detail: `fertig seit ${datum(b.Fertig)} · ${String(b.BrillenArt ?? "Brille")}`,
             nachricht: NACHRICHTEN.abholen,
-            ausblenden: { resource: "brille", id: b.id },
+            ausblenden: {
+              resource: "brille",
+              id: b.id,
+              wert: dayjs().format("YYYY-MM-DD"),
+            },
           })),
         },
         {
@@ -429,7 +433,11 @@ export const DashboardAufgaben = ({
                   ? `bestellt ${datum(b.Bestellt)}`
                   : "noch nicht bestellt"
               }`,
-              ausblenden: { resource: "brille", id: b.id },
+              ausblenden: {
+                resource: "brille",
+                id: b.id,
+                wert: dayjs().format("YYYY-MM-DD"),
+              },
             })),
         },
         {
@@ -441,6 +449,11 @@ export const DashboardAufgaben = ({
           zeilen: neueKunden.map(({ kunde, art, zeit }) => ({
             key: `n${kunde.id}`,
             ziel: `/kunde/${kunde.id}/show`,
+            ausblenden: {
+              resource: "kunde",
+              id: kunde.id,
+              wert: new Date().toISOString(),
+            },
             kunde,
             detail: [
               kunde.KundenNummer ? `Kd.-Nr. ${String(kunde.KundenNummer)}` : "",

@@ -5,9 +5,11 @@
 //   Terminanfrage   Kontaktformular der Website, Nachricht nennt einen Termin
 //   Kontaktanfrage  Kontaktformular der Website, sonstige Frage
 //   Anamnesebogen   Anamnesebogen der Website
-//   Anfrage         persönliche Mail eines Menschen (Kunde oder Interessent)
+//   Anfrage         persönliche Mail eines Kunden (bekannte Adresse) oder
+//                   von einer privaten Adresse (web.de, gmail.com, ...)
 //   Newsletter      Werbung, Newsletter, Verteiler
-//   Sonstiges       automatische Mails: Rechnungen, Benachrichtigungen, ...
+//   Sonstiges       Firmen, Verbände, Lieferanten und automatische Mails
+//                   (Rechnungen, Benachrichtigungen, ...)
 //   Spam            von Postmark als Spam bewertet, oder gibt sich als Bank/
 //                   Paketdienst aus und kommt von einer fremden Adresse
 // "Wichtig" sind die ersten vier (siehe WICHTIGE_KATEGORIEN).
@@ -163,7 +165,11 @@ const MARKEN: { wort: RegExp; domains: string[] }[] = [
     { wort: /\bdpd\b/i, domains: ['dpd.de', 'dpd.com'] },
     { wort: /\bhermes\b/i, domains: ['myhermes.de', 'hermesworld.com', 'hermes-europe.eu'] },
     { wort: /\bamazon\b/i, domains: ['amazon.de', 'amazon.com', 'amazonses.com'] },
+    { wort: /\b(elster|finanzamt|bundeszentralamt f[üu]r steuern)\b/i, domains: ['elster.de', 'bzst.de', 'bund.de'] },
 ];
+
+// Betrüger tarnen Namen mit unsichtbaren Zeichen ("EL\u00adST\u00adER")
+const unsichtbar = /[\u00ad\u200b-\u200f\u2060\ufeff]/g;
 
 const domainVon = (adresse: string) => (adresse.split('@')[1] ?? '').trim().toLowerCase().replace(/>$/, '');
 const gehoertZu = (domain: string, erlaubt: string) => domain === erlaubt || domain.endsWith(`.${erlaubt}`);
@@ -172,7 +178,7 @@ const gehoertZu = (domain: string, erlaubt: string) => domain === erlaubt || dom
 export const istMarkenFaelschung = (von: string, vonName: string | null, betreff: string | null) => {
     const domain = domainVon(von);
     if (!domain) return false;
-    const text = `${vonName ?? ''} ${betreff ?? ''}`;
+    const text = `${vonName ?? ''} ${betreff ?? ''}`.replace(unsichtbar, '');
     return MARKEN.some((m) => m.wort.test(text) && !m.domains.some((d) => gehoertZu(domain, d)));
 };
 
@@ -180,6 +186,25 @@ export const istMarkenFaelschung = (von: string, vonName: string | null, betreff
 export const istSpam = (eingabe: { von: string; vonName?: string | null; betreff: string | null; kopfzeilen: Kopfzeile[] }) =>
     spamBewertung(eingabe.kopfzeilen)?.spam === true ||
     istMarkenFaelschung(eingabe.von, eingabe.vonName ?? null, eingabe.betreff);
+
+// Private Mail-Anbieter: von hier schreiben Kunden und Interessenten. Firmen,
+// Verbände und Lieferanten schreiben von ihrer eigenen Domain; die gehören
+// nicht in die Kundenpost (bekannte Kunden hebt der Datenbank-Trigger
+// mail_eingang_kunde_finden trotzdem auf "Anfrage").
+const PRIVATE_ANBIETER = new Set([
+    'web.de', 'gmail.com', 'gmail.de', 'googlemail.com', 't-online.de', 'freenet.de', 'online.de',
+    'icloud.com', 'me.com', 'mac.com', 'kabelmail.de', 'kabelmail.com', 'arcor.de', 'posteo.de',
+    'posteo.net', 'mailbox.org', 'mail.de', 'email.de', 'vodafone.de', 'vodafonemail.de', '1und1.de',
+    'ewe.net', 'magenta.de', 'nexgo.de', 'msn.com', 'proton.me', 'protonmail.com', 'tutanota.com',
+    'tuta.io', 'unitybox.de', 'htp-tel.de', 'osnanet.de',
+]);
+const PRIVATE_FAMILIEN = /^(gmx|yahoo|ymail|outlook|hotmail|live|aol)\.[a-z]{2,3}(\.[a-z]{2})?$/;
+
+/** Kommt die Mail von einem privaten Mail-Anbieter? */
+export const istPrivatadresse = (von: string) => {
+    const domain = domainVon(von);
+    return PRIVATE_ANBIETER.has(domain) || PRIVATE_FAMILIEN.test(domain);
+};
 
 /** Kategorie einer Mail. */
 export const kategorie = (eingabe: {
@@ -202,5 +227,6 @@ export const kategorie = (eingabe: {
     if (istSpam(eingabe)) return 'Spam';
     if (istMassenmail(eingabe.kopfzeilen)) return 'Newsletter';
     if (istAutomatisch(eingabe.von, eingabe.kopfzeilen)) return 'Sonstiges';
-    return 'Anfrage';
+    // Firmen und Verbände sind keine Kundenpost
+    return istPrivatadresse(eingabe.von) ? 'Anfrage' : 'Sonstiges';
 };
