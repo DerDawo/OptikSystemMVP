@@ -29,7 +29,7 @@ import { HINWEISE } from "./KundeFelder";
 import { kontaktAktionen } from "./kontaktLinks";
 import { NachrichtHandy, NachrichtKanal } from "./NachrichtHandy";
 import { KundenAppEinladung } from "./KundenAppEinladung";
-import { ikVon, useKrankenkassen } from "./krankenkassen";
+import { ikVon, kassenFuerTyp, useKrankenkassen } from "./krankenkassen";
 
 /*
  * Kundenkartei im Aufbau der Prisma-Kundenmaske: links kursive Beschriftungen,
@@ -623,7 +623,10 @@ export const KundeKarteikarte = () => {
                 name="Krankenkasse"
                 wert={kunde.Krankenkasse}
                 speichere={speichereKasse}
-                vorschlaege={kassen.map((k) => k.Name)}
+                vorschlaege={kassenFuerTyp(
+                  kassen,
+                  kunde.KrankenversicherungsTyp,
+                ).map((k) => k.Name)}
               />
             </Feld>
             <Beschriftung>Kassen-Nr.</Beschriftung>

@@ -1770,6 +1770,13 @@ export const BrilleKarteikarte = () => {
               )}
             </Feld>
 
+            {/* Einkaufspreis codiert ("00" + Cent-Betrag ohne Komma) */}
+            <Beschriftung z={12} s="5 / 6">
+              EK-Code
+            </Beschriftung>
+            <Feld z={12} s={RECHTS}>
+              {textFeld("EKCode", "EK-Code", auftrag("EKCode"), brille.EKCode)}
+            </Feld>
             <Box sx={{ gridRow: 12, gridColumn: "1 / -1", height: 10 }} />
 
             {/* Fassung */}
