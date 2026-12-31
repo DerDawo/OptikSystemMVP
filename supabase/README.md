@@ -234,6 +234,7 @@ siehe unten.
 | `whatsapp-agent` (WhatsApp-Assistent, siehe unten) | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | ja |
 | `whatsapp-agent` | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | ja |
 | `whatsapp-agent` | `ANTHROPIC_API_KEY` | ja |
+| `fragebogen-senden` (Fragebogen zum Termin, siehe unten) | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_FRAGEBOGEN_VORLAGE`, `FRAGEBOGEN_URL` | ja |
 | `fundus-import` (Funduskamera DRSplus, siehe `tools/fundus-import/README.md`; Deploy mit `--no-verify-jwt`) | `FUNDUS_IMPORT_TOKEN` | ja (mind. 32 Zeichen) |
 
 Namen und Pflicht-Status sind direkt aus den `Deno.env.get(...)`-Aufrufen
@@ -481,6 +482,53 @@ Hinweise: Freier Text geht nur innerhalb von 24 Stunden nach der letzten
 Kundennachricht. Kundennachrichten gehen zur Antwort an die Claude-API;
 Meta und Anthropic gehören ins Verzeichnis der Verarbeitungstätigkeiten, und
 WhatsApp gehört in die Datenschutzerklärung.
+
+## Fragebogen zum Termin per WhatsApp (Edge Function `fragebogen-senden`)
+
+Kunden, die auf der Buchungsseite zustimmen, bekommen den leeren Fragebogen
+(`my-admin/public/formulare/fragebogen-termin.pdf`, Quelle
+`my-admin/scripts/fragebogen-termin.html`) per WhatsApp.
+
+**Ohne Meta-Anmeldung** (jetziger Stand): Der Knopf „Fragebogen per WhatsApp“
+unter **Online-Anfragen** öffnet WhatsApp mit fertigem Text und Link, gesendet
+wird von Hand. Dafür ist nichts einzurichten.
+
+**Automatisch**, sobald die Geschäftsnummer bei Meta angemeldet ist:
+
+1. Vorlage bei Meta einreichen (WhatsApp Manager → Nachrichtenvorlagen):
+   Name `fragebogen_termin`, Kategorie „Dienstleistung/Utility“, Sprache
+   Deutsch (`de`), Kopfzeile **Dokument**, Text:
+
+   > Guten Tag {{1}}, vielen Dank für Ihre Terminanfrage. Den Termin bestätigen
+   > wir Ihnen gesondert. Damit wir uns gut vorbereiten können, schicken wir
+   > Ihnen einen kurzen Fragebogen. Bitte drucken Sie ihn aus und bringen Sie
+   > ihn ausgefüllt zum Termin mit. Bitte senden Sie uns keine Angaben zu Ihrer
+   > Gesundheit per WhatsApp. Ihr Team von Augenoptik Ulm
+2. Secrets setzen und bereitstellen (zuerst Dev mit der Test-Nummer):
+   ```sh
+   supabase secrets set --project-ref <ref> \
+     WHATSAPP_ACCESS_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... \
+     WHATSAPP_FRAGEBOGEN_VORLAGE=fragebogen_termin \
+     FRAGEBOGEN_URL=https://optik-system-mvp.vercel.app/formulare/fragebogen-termin.pdf
+   supabase functions deploy fragebogen-senden --no-verify-jwt --project-ref <ref>
+   ```
+3. Zeitplan (jede Minute) im SQL-Editor, `pg_cron` und `pg_net` wie beim
+   Google-Kalender:
+   ```sql
+   select cron.schedule(
+     'fragebogen-senden',
+     '* * * * *',
+     $$ select net.http_post(
+          url := 'https://<ref>.supabase.co/functions/v1/fragebogen-senden',
+          headers := '{"Content-Type": "application/json"}'::jsonb,
+          body := '{}'::jsonb
+        ) $$
+   );
+   ```
+   Abschalten: `select cron.unschedule('fragebogen-senden');`
+4. In Vercel `VITE_WHATSAPP_CLOUD_API=true` setzen, danach unter
+   **Online-Anfragen → Einstellungen** den Schalter „Fragebogen bei neuen
+   Anfragen automatisch per WhatsApp senden“ einschalten.
 
 ## CI / automatisierte Umgebungen
 

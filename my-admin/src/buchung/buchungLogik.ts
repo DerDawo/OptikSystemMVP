@@ -26,7 +26,17 @@ export type Anfrage = {
   nachname: string;
   email?: string | null;
   telefon?: string | null;
+  whatsapp_einwilligung?: boolean;
+  fragebogen_status?: FragebogenStatus | null;
+  fragebogen_am?: string | null;
+  fragebogen_fehler?: string | null;
 };
+
+export type FragebogenStatus =
+  | "geoeffnet"
+  | "angefordert"
+  | "gesendet"
+  | "fehler";
 
 // Uhrzeiten immer in Berliner Zeit, auch wenn das Gerät anders eingestellt ist
 const berlin = (iso: string) => {
@@ -92,6 +102,39 @@ export const absageText = (a: Anfrage, firma: string) =>
     "",
     `Ihr Team von ${firma}`,
   ].join("\n");
+
+// Leerer Fragebogen (Quelle: scripts/fragebogen-termin.html), öffentlich
+// abrufbar, enthält keine Kundendaten
+export const FRAGEBOGEN_PFAD = "/formulare/fragebogen-termin.pdf";
+
+export const fragebogenText = (a: Anfrage, firma: string, pdfUrl: string) =>
+  [
+    `Guten Tag ${a.vorname} ${a.nachname},`,
+    "",
+    `vielen Dank für Ihre Terminanfrage „${a.terminart}“ am ${terminText(a)}. Den Termin bestätigen wir Ihnen gesondert.`,
+    "",
+    "Damit wir uns gut vorbereiten können, haben wir einen kurzen Fragebogen für Sie. Bitte drucken Sie ihn aus und bringen Sie ihn ausgefüllt zum Termin mit:",
+    pdfUrl,
+    "",
+    "Bitte schicken Sie uns keine Angaben zu Ihrer Gesundheit per WhatsApp. Ohne Drucker bekommen Sie den Bogen auch bei uns im Geschäft.",
+    "",
+    `Ihr Team von ${firma}`,
+  ].join("\n");
+
+export const fragebogenStatusText = (a: Anfrage): string => {
+  switch (a.fragebogen_status) {
+    case "geoeffnet":
+      return "Fragebogen in WhatsApp geöffnet";
+    case "angefordert":
+      return "Fragebogen wird gesendet";
+    case "gesendet":
+      return "Fragebogen gesendet";
+    case "fehler":
+      return `Fragebogen nicht gesendet: ${a.fragebogen_fehler ?? "unbekannter Fehler"}`;
+    default:
+      return "";
+  }
+};
 
 // Nachricht der Buchungsseite an die einbettende Website (Höhe anpassen)
 export const HOEHE_NACHRICHT = "unicorn-buchung-hoehe";
