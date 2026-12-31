@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+  <!--
+    Quelle für public/formulare/fragebogen-termin.pdf (leerer Fragebogen, den
+    Kunden nach einer Online-Terminanfrage per WhatsApp bekommen).
+    Neu erzeugen, im Ordner my-admin:
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+        --headless --no-pdf-header-footer \
+        --print-to-pdf=public/formulare/fragebogen-termin.pdf \
+        "file://$PWD/scripts/fragebogen-termin.html"
+    Muss auf eine Seite A4 passen.
+  -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Fragebogen zu Ihrem Termin</title>
+    <style>
+      @page { size: A4; margin: 0; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.25; color: #1f2937; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .seite { width: 210mm; height: 297mm; padding: 10mm 14mm 9mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+      header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 0.6mm solid #1e2b4a; padding-bottom: 2.5mm; }
+      h1 { margin: 0 0 1mm; font-size: 18pt; color: #1e2b4a; }
+      .absender { text-align: right; font-size: 8.5pt; }
+      h2 { margin: 0 0 1.3mm; font-size: 10.5pt; color: #1e2b4a; }
+      section { break-inside: avoid; }
+      .z { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.6mm 5mm; margin-bottom: 1.8mm; }
+      .z:last-child { margin-bottom: 0; }
+      .o { display: inline-flex; align-items: center; gap: 1.6mm; white-space: nowrap; }
+      .o::before { content: ""; width: 3.4mm; height: 3.4mm; border: 0.3mm solid #374151; flex: none; }
+      .f { display: flex; align-items: flex-end; gap: 2mm; flex: 1; white-space: nowrap; }
+      .f::after { content: ""; flex: 1; min-width: 15mm; height: 5mm; border-bottom: 0.25mm solid #6b7280; }
+      .frage { width: 62mm; }
+      .warnung { border: 0.4mm solid #b91c1c; padding: 1.6mm 2.5mm; margin-top: 2mm; font-size: 9pt; }
+      .mitbringen { background: #eef1f6; padding: 2.2mm 3mm; }
+      .klein { font-size: 8.5pt; margin: 0 0 2mm; }
+      .unterschrift { display: flex; gap: 12mm; margin-top: 7mm; font-size: 8.5pt; }
+      .unterschrift div { flex: 1; border-top: 0.25mm solid #6b7280; padding-top: 0.8mm; }
+    </style>
+  </head>
+  <body>
+    <div class="seite">
+      <header>
+        <div>
+          <h1>Fragebogen zu Ihrem Termin</h1>
+          Bitte ausdrucken, ausfüllen und zum Termin mitbringen.
+        </div>
+        <div class="absender">
+          <b>Augenoptik Ulm · Sehzentrum Gera</b><br />
+          Werdauer Straße 38, 07551 Gera<br />
+          Telefon 0365 7103570
+        </div>
+      </header>
+
+      <section>
+        <h2>1. Ihre Angaben</h2>
+        <div class="z"><span class="f">Name, Vorname</span><span class="f">Geburtsdatum</span></div>
+        <div class="z"><span class="f">Telefon</span><span class="f">Termin am</span></div>
+      </section>
+
+      <section>
+        <h2>2. Warum kommen Sie zu uns?</h2>
+        <div class="z"><span class="o">neue Brille</span><span class="o">Kontaktlinsen</span><span class="o">Vorsorge</span><span class="o">Beschwerden</span><span class="f">Sonstiges</span></div>
+      </section>
+
+      <section>
+        <h2>3. Ihre jetzige Sehhilfe</h2>
+        <div class="z"><span class="o">keine</span><span class="o">Brille</span><span class="o">Kontaktlinsen</span><span class="f">seit etwa</span></div>
+        <div class="z"><span class="f">Womit sind Sie unzufrieden?</span></div>
+      </section>
+
+      <section>
+        <h2>4. Haben Sie Beschwerden?</h2>
+        <div class="z"><span class="o">keine</span><span class="o">Kopfschmerzen</span><span class="o">Doppelbilder</span><span class="o">trockene oder brennende Augen</span></div>
+        <div class="z"><span class="o">Blendung bei Nacht</span><span class="o">Lichtblitze, Schatten oder „Rußregen“</span></div>
+        <div class="warnung"><b>Wichtig:</b> Bei plötzlichen Lichtblitzen, Schatten, „Rußregen“ oder plötzlich schlechterem Sehen warten Sie bitte nicht auf den Termin, sondern gehen Sie sofort zum Augenarzt oder in eine Augenklinik.</div>
+      </section>
+
+      <section>
+        <h2>5. Ihre Augen</h2>
+        <div class="z"><span class="o">Grüner Star</span><span class="o">Grauer Star</span><span class="o">Makuladegeneration</span><span class="o">nichts davon bekannt</span></div>
+        <div class="z"><span class="f">Augenoperation (welche, wann)</span></div>
+        <div class="z"><span class="f">Letzter Besuch beim Augenarzt</span></div>
+        <div class="z"><span>In der Familie:</span><span class="o">Grüner Star</span><span class="o">Makuladegeneration</span><span class="o">nein</span><span class="o">weiß ich nicht</span></div>
+      </section>
+
+      <section>
+        <h2>6. Ihre Gesundheit</h2>
+        <div class="z"><span class="o">Diabetes</span><span class="o">Bluthochdruck</span><span class="o">Schilddrüsenerkrankung</span><span class="o">Rheuma</span><span class="o">nichts davon</span></div>
+        <div class="z"><span class="f">Medikamente</span></div>
+        <div class="z"><span class="f">Allergien</span></div>
+      </section>
+
+      <section>
+        <h2>7. Ihr Alltag</h2>
+        <div class="z"><span class="f">Beruf</span><span class="f">Hobbys, Sport</span></div>
+        <div class="z"><span>Bildschirm am Tag:</span><span class="o">unter 2 Std.</span><span class="o">2 bis 6 Std.</span><span class="o">über 6 Std.</span><span style="margin-left: 4mm">Ich fahre Auto:</span><span class="o">ja</span><span class="o">nein</span></div>
+      </section>
+
+      <section class="mitbringen">
+        <b>Bitte mitbringen:</b> alle Brillen, die Sie benutzen, Brillenpass oder Kontaktlinsenpass und, falls vorhanden, Ihre Verordnung vom Augenarzt.
+      </section>
+
+      <section>
+        <h2>8. Einwilligung</h2>
+        <p class="klein">Ich bin einverstanden, dass Augenoptik Ulm meine Angaben, auch die zu meiner Gesundheit, für die Beratung und Versorgung bei diesem Termin speichert und verwendet. Alle Angaben sind freiwillig. Die Einwilligung kann ich jederzeit für die Zukunft widerrufen.</p>
+        <div class="unterschrift"><div>Ort, Datum</div><div>Unterschrift (bei Kindern: Erziehungsberechtigte)</div></div>
+      </section>
+    </div>
+  </body>
+</html>

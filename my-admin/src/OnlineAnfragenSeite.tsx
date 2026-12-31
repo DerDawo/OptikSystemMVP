@@ -34,11 +34,15 @@ import {
   choosePhoneNumberForMessaging,
   isMobilePhoneNumber,
   whatsappBusinessAktiv,
+  whatsappCloudAktiv,
 } from "./messaging";
 import {
   absageText,
   bestaetigungText,
   einbauCode,
+  FRAGEBOGEN_PFAD,
+  fragebogenStatusText,
+  fragebogenText,
   terminText,
   type Anfrage,
 } from "./buchung/buchungLogik";
@@ -70,6 +74,7 @@ type Einstellung = {
   tage_im_voraus: number;
   raster_min: number;
   hinweis: string | null;
+  fragebogen_automatisch: boolean;
 };
 type Oeffnungszeit = {
   id?: number;
@@ -212,6 +217,110 @@ const NachrichtDialog = ({
   );
 };
 
+/*
+ * Leeren Fragebogen per WhatsApp an den Kunden. Übergangsweise öffnet der
+ * Knopf WhatsApp mit fertigem Text, gesendet wird dort von Hand. Mit der
+ * Cloud API übernimmt die Edge Function fragebogen-senden (freier Text wäre
+ * dort nicht erlaubt, es braucht die genehmigte Vorlage).
+ */
+const FragebogenKnopf = ({
+  anfrage,
+  geaendert,
+}: {
+  anfrage: AnfrageZeile;
+  geaendert: () => void;
+}) => {
+  const notify = useNotify();
+  const [laeuft, setLaeuft] = useState(false);
+  const handy = isMobilePhoneNumber(anfrage.telefon ?? "");
+  const status = fragebogenStatusText(anfrage);
+  const hinweis = !handy
+    ? "Keine Handynummer angegeben"
+    : !whatsappBusinessAktiv()
+      ? "WhatsApp geht nur am Computer"
+      : "";
+
+  const senden = async () => {
+    if (
+      !anfrage.whatsapp_einwilligung &&
+      !window.confirm(
+        "Der Kunde hat online nicht zugestimmt, Nachrichten per WhatsApp zu bekommen. Hat er es Ihnen persönlich oder am Telefon erlaubt?",
+      )
+    )
+      return;
+    if (
+      anfrage.fragebogen_status &&
+      anfrage.fragebogen_status !== "fehler" &&
+      !window.confirm(`${status}. Noch einmal senden?`)
+    )
+      return;
+    setLaeuft(true);
+    const cloud = whatsappCloudAktiv();
+    if (!cloud) {
+      const ergebnis = await sendeNachricht({
+        kanal: "whatsapp",
+        an: anfrage.telefon ?? "",
+        text: fragebogenText(
+          anfrage,
+          RECHNUNG_ABSENDER.firma,
+          `${window.location.origin}${FRAGEBOGEN_PFAD}`,
+        ),
+        kundeId: anfrage.kunde_id ?? null,
+        anlass: "Fragebogen zum Termin",
+      });
+      if (!ergebnis.ok) {
+        setLaeuft(false);
+        return notify(ergebnis.fehler ?? "Nachricht nicht gesendet.", {
+          type: "error",
+        });
+      }
+    }
+    const { error } = await supabase
+      .from("buchung_anfrage")
+      .update({
+        fragebogen_status: cloud ? "angefordert" : "geoeffnet",
+        fragebogen_am: new Date().toISOString(),
+        fragebogen_fehler: null,
+      })
+      .eq("id", anfrage.id);
+    setLaeuft(false);
+    if (error) return notify(error.message, { type: "error" });
+    geaendert();
+  };
+
+  return (
+    <Box sx={{ mt: 1 }}>
+      <Button
+        size="small"
+        startIcon={<WhatsAppIcon />}
+        disabled={!!hinweis || laeuft}
+        onClick={() => void senden()}
+        sx={{ color: "#1da851" }}
+      >
+        Fragebogen per WhatsApp
+      </Button>
+      <Typography
+        variant="caption"
+        display="block"
+        color={
+          anfrage.fragebogen_status === "fehler" ? "error" : "text.secondary"
+        }
+      >
+        {[
+          hinweis,
+          status &&
+            `${status}${anfrage.fragebogen_am ? ` (${datumZeit(anfrage.fragebogen_am)})` : ""}`,
+          !hinweis &&
+            !anfrage.whatsapp_einwilligung &&
+            "Keine Online-Zustimmung für WhatsApp",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </Typography>
+    </Box>
+  );
+};
+
 const AnfrageKarte = ({
   anfrage,
   geaendert,
@@ -315,6 +424,9 @@ const AnfrageKarte = ({
             <Typography variant="caption" color="text.secondary">
               angefragt am {datumZeit(anfrage.created_at)}
             </Typography>
+            {anfrage.status !== "abgelehnt" && (
+              <FragebogenKnopf anfrage={anfrage} geaendert={geaendert} />
+            )}
           </Box>
           {offen ? (
             <Stack gap={1} sx={{ minWidth: 280 }}>
@@ -391,7 +503,9 @@ const Einstellungen = () => {
   useEffect(() => {
     supabase
       .from("buchung_einstellung")
-      .select("aktiv, vorlauf_stunden, tage_im_voraus, raster_min, hinweis")
+      .select(
+        "aktiv, vorlauf_stunden, tage_im_voraus, raster_min, hinweis, fragebogen_automatisch",
+      )
       .eq("id", 1)
       .single()
       .then(({ data }) => setE(data as Einstellung));
@@ -527,6 +641,26 @@ const Einstellungen = () => {
             value={e.hinweis ?? ""}
             onChange={(ev) => setE({ ...e, hinweis: ev.target.value || null })}
           />
+
+          <Box>
+            <FormControlLabel
+              disabled={!whatsappCloudAktiv()}
+              control={
+                <Switch
+                  checked={e.fragebogen_automatisch}
+                  onChange={(ev) =>
+                    setE({ ...e, fragebogen_automatisch: ev.target.checked })
+                  }
+                />
+              }
+              label="Fragebogen bei neuen Anfragen automatisch per WhatsApp senden"
+            />
+            <Typography variant="body2" color="text.secondary">
+              {whatsappCloudAktiv()
+                ? "Geht an Kunden, die auf der Buchungsseite zugestimmt und eine Handynummer angegeben haben."
+                : "Geht erst, wenn die Geschäftsnummer bei Meta angemeldet ist. Bis dahin bei der Anfrage auf „Fragebogen per WhatsApp“ klicken."}
+            </Typography>
+          </Box>
 
           <Typography fontWeight={700}>Öffnungszeiten für Termine</Typography>
           <Typography variant="body2" color="text.secondary">
