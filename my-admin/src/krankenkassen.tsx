@@ -9,7 +9,7 @@ import {
   useGetList,
   useInput,
 } from "react-admin";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { Autocomplete, TextField } from "@mui/material";
 import { FieldRow, FormSection } from "./EntityLayout";
 
@@ -42,6 +42,29 @@ export const useKrankenkassen = (): Krankenkasse[] => {
   return data ?? [];
 };
 
+const PRIVATE_ARTEN = ["PKV", "Zusatzversicherung", "Beihilfe/Heilfürsorge"];
+
+/**
+ * Auswahlliste je Versicherungsart: bei "Privat Krankenversichert" die
+ * privaten Versicherer, Zusatzversicherer und Beihilfestellen; bei "Gesetzlich
+ * Krankenversichert" die gesetzlichen Kassen plus Zusatzversicherer; sonst alle.
+ */
+export const kassenFuerTyp = (
+  kassen: Krankenkasse[],
+  typ: unknown,
+): Krankenkasse[] => {
+  const privat = (k: Krankenkasse) => PRIVATE_ARTEN.includes(k.Kassenart ?? "");
+  if (typ === "Privat Krankenversichert") {
+    return kassen.filter(privat);
+  }
+  if (typ === "Gesetzlich Krankenversichert") {
+    return kassen.filter(
+      (k) => !privat(k) || k.Kassenart === "Zusatzversicherung",
+    );
+  }
+  return kassen;
+};
+
 // IK der Kasse mit genau diesem Namen (oder undefined)
 export const ikVon = (kassen: Krankenkasse[], name: unknown) => {
   const ik = kassen.find((k) => k.Name === name)?.IK;
@@ -53,6 +76,7 @@ export const KrankenkasseInput = () => {
   const kassen = useKrankenkassen();
   const { setValue } = useFormContext();
   const { field } = useInput({ source: "Krankenkasse" });
+  const typ = useWatch({ name: "KrankenversicherungsTyp" });
   const uebernehmen = (neu: string | null) => {
     field.onChange(neu ?? "");
     const ik = ikVon(kassen, neu);
@@ -62,7 +86,7 @@ export const KrankenkasseInput = () => {
     <Autocomplete
       freeSolo
       autoSelect
-      options={kassen.map((k) => k.Name)}
+      options={kassenFuerTyp(kassen, typ).map((k) => k.Name)}
       value={field.value ?? ""}
       onChange={(_, neu) => uebernehmen(neu)}
       onBlur={field.onBlur}

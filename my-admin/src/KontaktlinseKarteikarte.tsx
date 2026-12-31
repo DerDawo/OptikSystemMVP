@@ -39,7 +39,7 @@ import {
   LINSENTYP_VORSCHLAEGE,
   SPH_VORSCHLAEGE,
   VIS_VORSCHLAEGE,
-  ZUSATZLEISTUNG_PREISE,
+  zusatzleistungPreis,
 } from "./kontaktlinseVorschlaege";
 import {
   Beschriftung,
@@ -819,7 +819,7 @@ export const KontaktlinseKarteikarte = () => {
                   speichere: (neu) => {
                     const preis =
                       typeof neu === "string"
-                        ? ZUSATZLEISTUNG_PREISE[neu.trim()]
+                        ? zusatzleistungPreis(neu)
                         : undefined;
                     return sichere(
                       preis === undefined

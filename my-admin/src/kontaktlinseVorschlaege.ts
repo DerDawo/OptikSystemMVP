@@ -80,15 +80,28 @@ export const LIEFERANT_VORSCHLAEGE = [
   "Poschmann & Neef",
 ];
 export const BETRAG_VORSCHLAEGE = [
-  "17,90",
-  "39,50",
+  "19,00",
+  "49,90",
+  "16,90",
   "19,90",
   "24,90",
   "29,90",
-  "49,90",
 ];
 // Feste Preise der Zusatzleistungen (werden beim Auswählen eingetragen)
 export const ZUSATZLEISTUNG_PREISE: Record<string, number> = {
-  Anpasslinsen: 17.9,
-  Anpassung: 39.5,
+  Anpasslinsen: 19,
+  Anpassung: 49.9,
+  Refraktion: 16.9,
+};
+
+// Preis zur Bezeichnung; "Anpassung (Keratografie, Tränenfilmanalyse)" gilt
+// wie "Anpassung"
+export const zusatzleistungPreis = (
+  bezeichnung: string,
+): number | undefined => {
+  const name = bezeichnung.trim();
+  if (name in ZUSATZLEISTUNG_PREISE) return ZUSATZLEISTUNG_PREISE[name];
+  return /^Anpassung\s*\(/.test(name)
+    ? ZUSATZLEISTUNG_PREISE.Anpassung
+    : undefined;
 };

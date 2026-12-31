@@ -39,12 +39,20 @@ const ladeFarben = () => {
   return farbCache;
 };
 
-/** Vorschläge für das Feld "Farbe": häufig bestellte Tönungen zuerst. */
+/** Alphabetisch sortieren (Zahlen numerisch: "Braun 40%" vor "Braun 95%"). */
+export const farbenAlphabetisch = (liste: string[]) =>
+  [...liste].sort((a, b) =>
+    a.localeCompare(b, "de", { numeric: true, sensitivity: "base" }),
+  );
+
+/** Vorschläge für das Feld "Farbe": alphabetisch sortiert. */
 export const useGlasFarben = () => {
-  const [liste, setListe] = useState<string[]>(() => farbVorschlaege([]));
+  const [liste, setListe] = useState<string[]>(() =>
+    farbenAlphabetisch(farbVorschlaege([])),
+  );
   useEffect(() => {
     let aktiv = true;
-    void ladeFarben().then((l) => aktiv && setListe(l));
+    void ladeFarben().then((l) => aktiv && setListe(farbenAlphabetisch(l)));
     return () => {
       aktiv = false;
     };

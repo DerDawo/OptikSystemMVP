@@ -21,11 +21,7 @@ import type {
 import { RECHNUNG_ABSENDER, escapeHtml } from "./rechnungTemplate";
 import { formatDatum, formatWert, text } from "./werkstattauftragTemplate";
 import { mitarbeiterAnzeige } from "./mitarbeiterNamen";
-import {
-  type BetriebBilder,
-  betriebBilder,
-  bildUrl,
-} from "./betriebBilderCache";
+import { type BetriebBilder, bildUrl } from "./betriebBilderCache";
 import { KAESTCHEN_STYLES } from "./formularVorschlaege";
 import { buildMerkblattSehtestLkwPrintHtml } from "./merkblattSehtestLkwTemplate";
 
@@ -282,9 +278,11 @@ const teil2Html = (w: Werte, stempel: string, unterschrift: string) => `
   </div>
 </div>`;
 
+// Die Bescheinigung wird ohne Stempel und Unterschrift gedruckt (beides setzt
+// der Betrieb von Hand); `bilder` bleibt nur für Sonderfälle/Tests.
 export const buildSehtestFahrerlaubnisBodyHtml = ({
   entities,
-  bilder = betriebBilder(),
+  bilder = {},
 }: SehtestFahrerlaubnisDaten): string => {
   const k: Record<string, unknown> = entities.kunde ?? {};
   const brille: Record<string, unknown> = entities.brille ?? {};

@@ -215,6 +215,12 @@ export const KundeBrillenversicherungen = () => {
                   borderColor: "divider",
                   verticalAlign: "middle",
                 },
+                // Aktionen bleiben bei schmaler Karte immer sichtbar
+                "& th:last-of-type, & td:last-of-type": {
+                  position: "sticky",
+                  right: 0,
+                  bgcolor: "background.paper",
+                },
               }}
             >
               <thead>
@@ -431,6 +437,23 @@ export const KundeBrillenversicherungen = () => {
           )}
         </DialogContent>
         <DialogActions>
+          {dialog?.id != null && (
+            <Button
+              color="error"
+              disabled={speichert}
+              startIcon={<DeleteOutlineIcon />}
+              sx={{ mr: "auto" }}
+              onClick={() => {
+                const v = liste?.find((x) => x.id === dialog.id) ?? null;
+                if (v) {
+                  setDialog(null);
+                  setLoeschen(v);
+                }
+              }}
+            >
+              Löschen
+            </Button>
+          )}
           <Button disabled={speichert} onClick={() => setDialog(null)}>
             Abbrechen
           </Button>
