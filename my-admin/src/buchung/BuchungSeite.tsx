@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import { supabase } from "../utils";
+import { isMobilePhoneNumber } from "../messaging";
 import {
   HOEHE_NACHRICHT,
   nachTagen,
@@ -70,6 +71,7 @@ export const BuchungSeite = () => {
     nachricht: "",
   });
   const [einwilligung, setEinwilligung] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
   const [sendet, setSendet] = useState(false);
   const [fehler, setFehler] = useState("");
   const [fertig, setFertig] = useState(false);
@@ -103,6 +105,11 @@ export const BuchungSeite = () => {
     ladeZeiten(terminart);
   };
 
+  // Zustimmung zählt nur mit Handynummer (Nummer kann nachträglich geändert
+  // worden sein)
+  const handyOk = isMobilePhoneNumber(daten.telefon);
+  const fragebogen = whatsapp && handyOk;
+
   const absenden = async () => {
     if (!art || !start) return;
     setSendet(true);
@@ -116,6 +123,7 @@ export const BuchungSeite = () => {
       p_telefon: daten.telefon,
       p_nachricht: daten.nachricht,
       p_einwilligung: einwilligung,
+      ...(fragebogen ? { p_whatsapp: true } : {}),
     });
     setSendet(false);
     if (error) {
@@ -166,6 +174,12 @@ export const BuchungSeite = () => {
         <br />
         Wir bestätigen Ihnen den Termin in Kürze per E-Mail oder Telefon. Erst
         mit unserer Bestätigung ist der Termin fest.
+        {fragebogen && (
+          <>
+            <br />
+            Den Fragebogen zum Termin schicken wir Ihnen per WhatsApp.
+          </>
+        )}
       </Alert>
     );
   else
@@ -280,6 +294,24 @@ export const BuchungSeite = () => {
                   <Typography variant="body2">
                     Ich bin einverstanden, dass meine Angaben zur Bearbeitung
                     der Terminanfrage gespeichert und verwendet werden. *
+                  </Typography>
+                }
+              />
+              <FormControlLabel
+                disabled={!handyOk}
+                control={
+                  <Checkbox
+                    checked={fragebogen}
+                    onChange={(e) => setWhatsapp(e.target.checked)}
+                  />
+                }
+                label={
+                  <Typography variant="body2">
+                    Bitte schicken Sie mir den Fragebogen zum Termin per
+                    WhatsApp an meine Handynummer. Dabei wird meine Nummer an
+                    WhatsApp (Meta) übermittelt. Die Zustimmung kann ich
+                    jederzeit widerrufen. (optional
+                    {handyOk ? "" : ", bitte oben eine Handynummer angeben"})
                   </Typography>
                 }
               />
